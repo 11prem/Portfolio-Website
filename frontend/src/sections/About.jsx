@@ -8,7 +8,7 @@ const About = () => {
     {
       icon: GraduationCap,
       title: 'Education',
-      value: 'B.Tech CSE, CGPA 8.83'
+      value: 'B.Tech CSE, CGPA 8.84'
     },
     {
       icon: Briefcase,
