@@ -8,7 +8,7 @@ A premium, recruiter-focused single-page portfolio website showcasing mobile, re
 
 *   **Interactive 3D Background**: Powered by Vanta.js (Net theme) and Three.js, rendering dynamic, mouse-tracking network node animations.
 *   **Modular Architecture**: Clean separation of sections, with a single source of truth for portfolio content in [mock.js](frontend/src/utils/mock.js).
-*   **Latest Academic & Industry Details**: Reflected updates for B.Tech CSE CGPA (8.83/10), HCLTech Data Engineer Intern timeline, and custom Publications section.
+*   **Latest Academic & Industry Details**: Reflected updates for B.Tech CSE CGPA (8.84/10), HCLTech Data Engineer Intern timeline, and custom Publications section.
 *   **Publications Display**: Dedicated section highlighting published IEEE research papers with structured highlights.
 *   **Client-Side Email Delivery**: Contact form fully integrated with **EmailJS** to send instant notifications and auto-replies directly to recipients.
 *   **Aesthetic & Responsive Design**: Styled from the ground up for desktop, tablet, and mobile screens using fluid Tailwind grids and smooth animations.

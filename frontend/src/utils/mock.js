@@ -181,7 +181,7 @@ export const education = [
     degree: 'B.Tech, Computer Science & Engineering',
     period: '2022 - 2026',
     institution: 'Bharath Institute of Science and Technology',
-    cgpa: '8.83',
+    cgpa: '8.84',
     scoreLabel: 'CGPA'
   },
   {
