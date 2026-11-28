@@ -1,0 +1,4 @@
+/* Shared by every fixed piece of chrome so they sit on one margin. */
+:root {
+  --gutter: clamp(var(--s-4), 4vw, var(--s-7));
+}

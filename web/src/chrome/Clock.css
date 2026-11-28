@@ -1,0 +1,11 @@
+.clock {
+  position: fixed;
+  left: var(--gutter);
+  bottom: var(--gutter);
+  z-index: 40;
+  font: 400 var(--t-mono) / 1 var(--f-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  color: var(--c-ink-dim);
+  pointer-events: none;
+}

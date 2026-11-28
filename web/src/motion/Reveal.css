@@ -1,0 +1,28 @@
+/* The mask is a clip, not a scroll container, so a line parked below it can never widen the page.
+   The padding gives ascenders and descenders room inside the clip; the negative margin cancels it. */
+.reveal__line {
+  display: block;
+  overflow: clip;
+  padding-block: var(--reveal-pad, 0.2em);
+  margin-block: calc(var(--reveal-pad, 0.2em) * -1);
+}
+
+.reveal__inner {
+  display: block;
+}
+
+.reveal[data-state='pending'] .reveal__inner {
+  transform: translateY(calc(100% + 0.5em));
+}
+
+/* Transition lives on the destination state, so it plays pending -> in and never in reverse. */
+.reveal[data-state='in'] .reveal__inner {
+  transition: transform var(--dur-long) var(--ease-out) calc(var(--i, 0) * 60ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal__inner {
+    transform: none !important;
+    transition: none !important;
+  }
+}

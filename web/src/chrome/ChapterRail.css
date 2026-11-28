@@ -1,0 +1,98 @@
+/* Desktop list. display:none below 1024px also removes the links from the tab order. */
+.rail {
+  display: none;
+}
+
+.rail__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rail__link {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  width: max-content; /* hug label + tick so the focus ring does too */
+  min-height: 44px;
+  margin-inline-start: auto;
+  font: 400 var(--t-mono) / 1 var(--f-mono);
+  letter-spacing: 0.02em;
+  color: var(--c-ink-dim);
+  text-decoration: none;
+  transition: color var(--dur-short) var(--ease-out);
+}
+
+/* Fixed-width ruler mark that lengthens toward the label, so the labels never shift. */
+.rail__tick {
+  width: 2rem;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.45;
+  transform: scaleX(0.3);
+  transform-origin: right;
+  transition:
+    transform var(--dur-long) var(--ease-out),
+    opacity var(--dur-short) var(--ease-out);
+}
+
+.rail__link[aria-current] {
+  color: var(--c-accent);
+}
+.rail__link[aria-current] .rail__tick {
+  opacity: 1;
+  transform: none;
+}
+
+@media (hover: hover) {
+  .rail__link:not([aria-current]):hover {
+    color: var(--c-ink);
+  }
+  .rail__link:not([aria-current]):hover .rail__tick {
+    opacity: 0.8;
+    transform: scaleX(0.6);
+  }
+}
+
+/* Mobile: one hairline across the top edge that fills chapter by chapter. */
+.rail-bar {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 60;
+  height: 2px;
+  background: var(--c-rule);
+  pointer-events: none;
+}
+.rail-bar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--c-accent);
+  transform: scaleX(var(--step));
+  transform-origin: left;
+  transition:
+    transform var(--dur-chapter) var(--ease-in-out),
+    background-color var(--dur-long) var(--ease-out);
+}
+
+@media (min-width: 1024px) {
+  .rail {
+    position: fixed;
+    top: 50%;
+    right: var(--gutter);
+    z-index: 40;
+    display: block;
+    transform: translateY(-50%);
+  }
+  .rail-bar {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rail__link,
+  .rail__tick,
+  .rail-bar::after {
+    transition-duration: var(--dur-micro);
+  }
+}

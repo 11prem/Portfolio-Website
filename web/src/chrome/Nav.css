@@ -1,0 +1,82 @@
+.nav {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--s-2) var(--gutter);
+  font-size: var(--t-small);
+  line-height: 1;
+  pointer-events: none; /* transparent strip over the field; only the links take the pointer */
+}
+
+.nav ul {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nav a {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: var(--s-2);
+  font-weight: 500;
+  color: var(--c-ink-dim);
+  text-decoration: none;
+  white-space: nowrap;
+  pointer-events: auto;
+  transition: color var(--dur-short) var(--ease-out);
+}
+
+/* Pull the text, not the 44px hit box, onto the page margin. `.nav .nav__mark` outranks `.nav a`. */
+.nav .nav__mark {
+  margin-inline-start: calc(var(--s-2) * -1);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--c-ink);
+}
+.nav ul {
+  margin-inline-end: calc(var(--s-2) * -1);
+}
+
+.nav ul a::after {
+  content: '';
+  position: absolute;
+  inset: auto var(--s-2) 0.75rem;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--dur-short) var(--ease-out);
+}
+.nav a:focus-visible {
+  color: var(--c-ink);
+}
+.nav ul a:focus-visible::after {
+  transform: scaleX(1);
+}
+@media (hover: hover) {
+  .nav a:hover {
+    color: var(--c-ink);
+  }
+  .nav ul a:hover::after {
+    transform: scaleX(1);
+  }
+}
+
+@media (max-width: 359px) {
+  .nav__work {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav a,
+  .nav ul a::after {
+    transition-duration: var(--dur-micro);
+  }
+}

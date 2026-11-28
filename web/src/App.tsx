@@ -1,10 +1,51 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
+import ChapterRail from './chrome/ChapterRail'
+import Clock from './chrome/Clock'
+import Loader from './chrome/Loader'
+import Nav from './chrome/Nav'
+import { useProgress } from './state/progress'
 
 // Dev-only field review page; the DEV guard lets production builds drop the import entirely.
 const FieldDebug =
   import.meta.env.DEV && new URLSearchParams(location.search).get('debug') === 'field'
     ? lazy(() => import('./field/FieldDebug'))
     : null
+
+const FONT_TIMEOUT_MS = 3000
+
+// The only loader source for now. Naming the families makes the browser request them before
+// `fonts.ready` is read (it resolves at once when nothing has been requested yet). The timeout
+// keeps a stalled font from trapping the visitor behind the curtain.
+function useFontsReady(): boolean {
+  const [ready, setReady] = useState(false)
+  useEffect(() => {
+    const fonts = document.fonts
+    const loaded = fonts
+      ? Promise.all(['Host Grotesk Variable', 'JetBrains Mono Variable'].map((f) => fonts.load(`1em "${f}"`))).then(
+          () => fonts.ready,
+        )
+      : Promise.resolve()
+    const timeout = new Promise((resolve) => setTimeout(resolve, FONT_TIMEOUT_MS))
+    void Promise.race([loaded.catch(() => {}), timeout]).then(() => setReady(true))
+  }, [])
+  return ready
+}
+
+function Site() {
+  const fontsReady = useFontsReady()
+  const { active } = useProgress()
+  return (
+    <>
+      <Loader progress={fontsReady ? 1 : 0} />
+      <Nav />
+      <ChapterRail active={active} />
+      <Clock />
+      <main>
+        <h1>Prem B</h1>
+      </main>
+    </>
+  )
+}
 
 export default function App() {
   if (FieldDebug)
@@ -13,9 +54,5 @@ export default function App() {
         <FieldDebug />
       </Suspense>
     )
-  return (
-    <main>
-      <h1>Prem B</h1>
-    </main>
-  )
+  return <Site />
 }
