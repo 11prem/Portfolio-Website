@@ -1,5 +1,5 @@
 import { animate, motion, useMotionValue } from 'motion/react'
-import { useRef, type PointerEvent } from 'react'
+import { useEffect, useRef, type PointerEvent } from 'react'
 import type { VideoAsset } from '../content.types'
 import { usePrefersReducedMotion } from '../field/usePrefersReducedMotion'
 import LoopVideo from './LoopVideo'
@@ -23,6 +23,8 @@ export default function VideoScreen({ src, poster, label = '' }: Props) {
   const rotateX = useMotionValue(0)
   const rotateY = useMotionValue(0)
   const grab = useRef<{ x: number; y: number; rx: number; ry: number } | null>(null)
+  const springs = useRef<{ stop: () => void }[]>([])
+  useEffect(() => () => springs.current.forEach((a) => a.stop()), [])
 
   if (reduced) return <img className="screen" src={poster} alt={label} />
 
@@ -30,8 +32,7 @@ export default function VideoScreen({ src, poster, label = '' }: Props) {
     if (!grab.current) return
     grab.current = null
     e.currentTarget.releasePointerCapture?.(e.pointerId)
-    void animate(rotateX, 0, SPRING)
-    void animate(rotateY, 0, SPRING)
+    springs.current = [animate(rotateX, 0, SPRING), animate(rotateY, 0, SPRING)]
   }
 
   return (

@@ -281,6 +281,27 @@ dd {
   }
 }
 
+/* The intro still carries the wordmark; if it fails to load (Static sets data-wordmark), the name itself becomes it again. */
+.static[data-wordmark] ~ main .intro__title {
+  font-size: var(--t-h1);
+  font-weight: 600;
+  line-height: 0.88;
+  letter-spacing: -0.045em;
+  color: var(--c-ink);
+}
+.static[data-wordmark] ~ main .intro__dash {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.static[data-wordmark] ~ main .intro__role {
+  display: block;
+  color: var(--c-ink-dim);
+}
+
 /* ---------- search ---------- */
 
 /*

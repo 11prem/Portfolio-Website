@@ -15,11 +15,11 @@ type Props = {
 
 /** One project as a title card over its field shape: kicker, title, one line, stack, and the door to the panel. */
 export default function ProjectChapter({ id, bias, onOpen, slot }: Props) {
-  const { title, kicker, summary, stack, video } = project(id)
+  const { title, kicker, summary, stack, video, nda } = project(id)
   return (
     <Chapter id={id} bias={bias} className="chapter--card">
       <div className="card">
-        {video && (
+        {video && !nda && (
           <div className="screen-slot">
             <VideoScreen src={video} poster={video.poster} label={video.label} />
           </div>

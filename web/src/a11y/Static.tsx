@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { ORDER } from '../chapters/Chapter'
 import { useProgress, type ChapterId } from '../state/progress'
 import './static.css'
@@ -7,26 +7,32 @@ import './static.css'
  * Reduced motion or no WebGL: the field's settled shape for each chapter as a still (public/stills, made by
  * `npm run stills`), behind the same DOM. The chapter the scroll is in shows; the swap is a 120 ms fade.
  * Only visited chapters (and the next one, so it is ready) are mounted: lazy images in a fixed stack would all load at once.
+ * Portrait screens get the 900x1600 `<id>-portrait.webp` instead of a centre crop of the landscape still.
+ * The intro still carries the big wordmark; if it fails to load, `data-wordmark` lets chapters.css bring it back in the DOM.
  */
 export default function Static() {
   const { active } = useProgress()
+  const [introFailed, setIntroFailed] = useState(false)
   const mounted = useRef(new Set<ChapterId>()) // adding during render is idempotent, so StrictMode's double render is harmless
   mounted.current.add(active).add(ORDER[ORDER.indexOf(active) + 1] ?? active)
   return (
-    <div className="static" aria-hidden="true">
+    <div className="static" aria-hidden="true" data-wordmark={introFailed || undefined}>
       {ORDER.filter((id) => mounted.current.has(id)).map((id) => (
-        <img
-          key={id}
-          className="static__img"
-          data-chapter={id}
-          data-on={id === active || undefined}
-          src={`/stills/${id}.webp`}
-          width={1600}
-          height={900}
-          alt=""
-          loading={id === 'intro' ? 'eager' : 'lazy'}
-          decoding="async"
-        />
+        <picture key={id}>
+          <source media="(orientation: portrait)" srcSet={`/stills/${id}-portrait.webp`} />
+          <img
+            className="static__img"
+            data-chapter={id}
+            data-on={id === active || undefined}
+            src={`/stills/${id}.webp`}
+            width={1600}
+            height={900}
+            alt=""
+            loading={id === 'intro' ? 'eager' : 'lazy'}
+            decoding="async"
+            onError={id === 'intro' ? () => setIntroFailed(true) : undefined}
+          />
+        </picture>
       ))}
     </div>
   )

@@ -1,6 +1,6 @@
 import { existsSync, statSync } from 'node:fs'
 import { join } from 'node:path'
-import { act, render } from '@testing-library/react'
+import { act, fireEvent, render } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import Static from '../../src/a11y/Static'
 import { ORDER } from '../../src/chapters/Chapter'
@@ -27,6 +27,25 @@ describe('Static', () => {
     expect(agents).toHaveAttribute('loading', 'lazy')
   })
 
+  it('offers the portrait still on portrait screens, with the landscape img as the fallback', () => {
+    setBounds(ORDER.map((id, i) => ({ id, start: i * 1000, end: (i + 1) * 1000 })))
+    render(<Static />)
+    const source = imgs()[0].previousElementSibling
+    expect(source).toHaveAttribute('media', '(orientation: portrait)')
+    expect(source).toHaveAttribute('srcset', '/stills/intro-portrait.webp')
+    expect(imgs()[0].parentElement?.localName).toBe('picture')
+  })
+
+  it('marks the film data-wordmark only when the intro still fails to load (chapters.css then restores the DOM wordmark)', () => {
+    setBounds(ORDER.map((id, i) => ({ id, start: i * 1000, end: (i + 1) * 1000 })))
+    render(<Static />)
+    const film = document.querySelector('.static')!
+    fireEvent.error(imgs()[1]) // another chapter's still failing is not the wordmark's concern
+    expect(film).not.toHaveAttribute('data-wordmark')
+    fireEvent.error(imgs()[0])
+    expect(film).toHaveAttribute('data-wordmark')
+  })
+
   it('follows the scroll: the chapter in view fades in, earlier ones stay mounted', async () => {
     setBounds(ORDER.map((id, i) => ({ id, start: i * 1000, end: (i + 1) * 1000 })))
     const { unmount } = render(<Static />)
@@ -42,8 +61,9 @@ describe('Static', () => {
 })
 
 describe('stills on disk', () => {
-  it.each(ORDER)('%s.webp exists and is within the 120 KB budget (the panel also reads agents and migration)', (id) => {
-    const file = join(process.cwd(), 'public', 'stills', `${id}.webp`) // vitest runs from web/
+  const files = ORDER.flatMap((id) => [`${id}.webp`, `${id}-portrait.webp`])
+  it.each(files)('%s exists and is within the 120 KB budget (the panel also reads agents and migration)', (name) => {
+    const file = join(process.cwd(), 'public', 'stills', name) // vitest runs from web/
     expect(existsSync(file)).toBe(true)
     expect(statSync(file).size).toBeLessThanOrEqual(120 * 1024)
   })
