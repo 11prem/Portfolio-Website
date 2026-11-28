@@ -9,7 +9,8 @@ export function loadProgress(fontsReady: boolean, status: FieldStatus): number {
   return (Number(fontsReady) + field) / 3
 }
 
-function hasWebGL2(): boolean {
+/** True when a WebGL2 context can be created (the probe context is handed back at once). */
+export function canWebGL(): boolean {
   try {
     const gl = document.createElement('canvas').getContext('webgl2')
     gl?.getExtension('WEBGL_lose_context')?.loseContext() // only probing; give the context back at once
@@ -50,7 +51,7 @@ export default function FieldLayer({ onStatus }: { onStatus: (status: FieldStatu
   const report = useEffectEvent(onStatus)
 
   useEffect(() => {
-    if (!hasWebGL2()) return failFromEffect()
+    if (!canWebGL()) return failFromEffect()
     let live = true
     import('./FieldStage').then(
       (m) => {

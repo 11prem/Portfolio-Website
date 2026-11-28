@@ -1,8 +1,11 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { useReducedMotion } from './a11y/useReducedMotion'
+import Static from './a11y/Static'
 import About from './chapters/About'
 import Contact from './chapters/Contact'
 import Earlier from './chapters/Earlier'
 import Intro from './chapters/Intro'
+import { ORDER } from './chapters/Chapter'
 import ProjectChapter from './chapters/ProjectChapter'
 import Search from './chapters/Search'
 import { useChapterBounds } from './chapters/useChapterBounds'
@@ -23,6 +26,10 @@ const FieldDebug =
   import.meta.env.DEV && new URLSearchParams(location.search).get('debug') === 'field'
     ? lazy(() => import('./field/FieldDebug'))
     : null
+
+// Capture mode for scripts/capture-stills.mjs (`/?still=<chapter>`): one settled field frame, nothing else. Normal visits never see it.
+const stillChapter = ORDER.find((id) => id === new URLSearchParams(location.search).get('still'))
+const StillShot = stillChapter ? lazy(() => import('./a11y/StillShot')) : null
 
 const FONT_TIMEOUT_MS = 3000
 
@@ -54,7 +61,9 @@ function ClockSlot() {
 
 function Site() {
   const fontsReady = useFontsReady()
-  const [field, setField] = useState<FieldStatus>('loading')
+  const reduced = useReducedMotion()
+  const [fieldStatus, setField] = useState<FieldStatus>('loading')
+  const field = reduced ? 'off' : fieldStatus // reduced motion: no field at all, so its chunk is never imported
   const [loading, setLoading] = useState(true)
   const { openId, open, close } = usePanelRoute()
   const main = useRef<HTMLElement>(null)
@@ -63,7 +72,8 @@ function Site() {
 
   return (
     <>
-      <FieldLayer onStatus={setField} />
+      {reduced ? null : <FieldLayer onStatus={setField} />}
+      {field === 'off' && <Static />}
       <Loader progress={loadProgress(fontsReady, field)} onDone={() => setLoading(false)} />
       <Nav />
       <ChapterRail />
@@ -86,6 +96,12 @@ function Site() {
 }
 
 export default function App() {
+  if (StillShot && stillChapter)
+    return (
+      <Suspense fallback={null}>
+        <StillShot chapter={stillChapter} />
+      </Suspense>
+    )
   if (FieldDebug)
     return (
       <Suspense fallback={null}>

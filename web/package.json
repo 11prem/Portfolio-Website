@@ -10,7 +10,8 @@
     "test": "vitest run",
     "e2e": "playwright test",
     "corpus": "tsx scripts/build-corpus.mjs",
-    "images": "node scripts/process-images.mjs"
+    "images": "node scripts/process-images.mjs",
+    "stills": "npm run build && node scripts/capture-stills.mjs"
   },
   "dependencies": {
     "@fontsource-variable/host-grotesk": "5.3.0",
