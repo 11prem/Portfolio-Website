@@ -9,8 +9,29 @@ import frag from './field.frag.glsl?raw'
 
 /** Keyed by chapter id in the film; any key works (the debug page uses shape names). */
 export type Shapes = Record<string, Shape>
-/** What the field shows this frame: blend `from` -> `to` by `mix`, tinted by `accent` (linear RGB). */
-export type FieldBlend = { from: string; to: string; mix: number; accent: RGB }
+/** What the field shows this frame: blend `from` -> `to` by `mix`; `accents` are the two sides' tints (linear RGB). */
+export type FieldBlend = { from: string; to: string; mix: number; accents: [RGB, RGB] }
+
+export type Frame = { mix: number; motion: number; accent: RGB }
+
+/**
+ * Uniform values for one frame. Still mode snaps to the shown side (mix < 0.5 ? from : to) for the shape AND the
+ * accent, so the frame drawn when the shown side flips is already final. Writes into `out` (no allocation).
+ */
+export function deriveFrame(b: FieldBlend, still: boolean, out: Frame = { mix: 0, motion: 1, accent: [0, 0, 0] }): Frame {
+  const t = still ? (b.mix < 0.5 ? 0 : 1) : b.mix
+  const [fa, ta] = b.accents
+  for (let k = 0; k < 3; k++) out.accent[k] = t === 1 ? ta[k] : fa[k] + (ta[k] - fa[k]) * t // exact at both ends
+  out.mix = t
+  out.motion = still ? 0 : 1
+  return out
+}
+
+/** Still mode redraws only when this changes: the shown shape and its accent. */
+export function stillKey(b: FieldBlend): string {
+  const to = b.mix >= 0.5
+  return `${to ? b.to : b.from}|${b.accents[to ? 1 : 0].join(',')}`
+}
 
 const BOX_W = 16
 const FOV = 35
@@ -117,6 +138,7 @@ export function FieldPoints({ count, shapes, blend, still, emphasis }: Props) {
   const ndc = useMemo(() => new THREE.Vector3(), [])
   const tilt = useRef({ x: 0, y: 0 })
   const missing = useRef(new Set<string>())
+  const frame = useMemo<Frame>(() => ({ mix: 0, motion: 1, accent: [0, 0, 0] }), [])
 
   useFrame((state, dt) => {
     if (!textures.fallback) return
@@ -129,15 +151,16 @@ export function FieldPoints({ count, shapes, blend, still, emphasis }: Props) {
     }
     u.uFrom.value = textures.map.get(b.from) ?? textures.fallback
     u.uTo.value = textures.map.get(b.to) ?? textures.fallback
-    u.uMix.value = still ? (b.mix < 0.5 ? 0 : 1) : b.mix
-    u.uMotion.value = still ? 0 : 1
+    const f = deriveFrame(b, still, frame)
+    u.uMix.value = f.mix
+    u.uMotion.value = f.motion
     u.uTime.value = still ? 0 : state.clock.elapsedTime
     u.uPixelRatio.value = state.viewport.dpr
     ;(u.uEmphasis.value as THREE.Vector2).set(+emphasis.includes(b.from), +emphasis.includes(b.to))
 
     const acc = u.uAccent.value as THREE.Vector3
-    if (still) acc.set(...b.accent)
-    else acc.set(damp(acc.x, b.accent[0], 6, dt), damp(acc.y, b.accent[1], 6, dt), damp(acc.z, b.accent[2], 6, dt))
+    if (still) acc.set(...f.accent)
+    else acc.set(damp(acc.x, f.accent[0], 6, dt), damp(acc.y, f.accent[1], 6, dt), damp(acc.z, f.accent[2], 6, dt))
 
     // Camera: fixed distance, ≤ 1.5° parallax toward the pointer (none when still).
     const cam = camera as THREE.PerspectiveCamera

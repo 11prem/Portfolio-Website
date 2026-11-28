@@ -128,6 +128,19 @@ describe('wordmarkShape', () => {
     expect(span(60_000)).toBeLessThan(0.3) // block only: 100 / 400
   })
 
+  it('never truncates single-line input, even with a blank row band inside it', () => {
+    // one "line" whose glyphs leave rows 40-59 empty (think of a gap inside a single tall glyph)
+    const holey = (): [number, number][] =>
+      fakeSampler().filter(([, y]) => y < 100 && (y < 40 || y >= 60))
+    const s = wordmarkShape(60_000, ['A'], 'x', holey)
+    let [y0, y1] = [Infinity, -Infinity]
+    for (let i = 0; i < 60_000; i++) {
+      y0 = Math.min(y0, s[i * 3 + 1])
+      y1 = Math.max(y1, s[i * 3 + 1])
+    }
+    expect(y1 - y0).toBeGreaterThan(3) // both bands kept: 100 rows at scale 0.036 ≈ 3.6 tall
+  })
+
   it('is deterministic', () => {
     const a = wordmarkShape(500, ['A'], 'x', fakeSampler)
     const b = wordmarkShape(500, ['A'], 'x', fakeSampler)

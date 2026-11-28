@@ -51,8 +51,7 @@ export const q = (v: number, pitch = PITCH) => Math.round(v / pitch) * pitch
  * over [start, n) in contiguous blocks: point i stacks on site floor(i·sites/n).
  * - Sorting gives every shape the same index→position order, so a morph carries each region to its counterpart
  *   instead of sending every point across the screen (which reads as a blob).
- * - Stacked points render as one crisp dot at rest (strict depth test) but have their own stagger, so they
- *   peel apart into short streams mid-morph.
+ * - Stacked points render as one crisp dot at rest (strict depth test).
  */
 export function finish(s: Shape, sites = s.length / 3, start = 0): Shape {
   const n = s.length / 3

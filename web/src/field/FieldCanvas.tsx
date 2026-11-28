@@ -3,7 +3,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { getProgress, subscribe } from '../state/progress'
 import { COUNT_LITE, shouldDegrade } from './degrade'
 import { palette } from './palette'
-import { CAM_Z, FieldPoints, FOV, type FieldBlend, type Shapes } from './FieldPoints'
+import { CAM_Z, FieldPoints, FOV, stillKey, type FieldBlend, type Shapes } from './FieldPoints'
 import { useContextLoss } from './useContextLoss'
 import { usePrefersReducedMotion } from './usePrefersReducedMotion'
 
@@ -28,26 +28,26 @@ const INTRO = ['intro']
 
 const WINDOW_MS = 2000
 
-const current: FieldBlend = { from: 'intro', to: 'intro', mix: 0, accent: [0, 0, 0] }
-/** Default blend: scroll progress, accent interpolated between the two chapters' palette colours. Reuses one object. */
+const current: FieldBlend = { from: 'intro', to: 'intro', mix: 0, accents: [palette.intro, palette.intro] }
+/** Default blend: scroll progress plus the two chapters' palette accents. Reuses one object. */
 function progressBlend(): FieldBlend {
   const { from, to, mix } = getProgress()
   current.from = from
   current.to = to
   current.mix = mix
-  for (let k = 0; k < 3; k++) current.accent[k] = palette[from][k] + (palette[to][k] - palette[from][k]) * mix
+  current.accents[0] = palette[from]
+  current.accents[1] = palette[to]
   return current
 }
 
-/** In still mode the loop is 'demand': render once per change of the shape actually shown (morph snapped). */
+/** In still mode the loop is 'demand': render once per change of what is shown (snapped shape + its accent). */
 type StillProps = { blend: () => FieldBlend; shapes: Shapes; count: number; emphasis: string[] }
 function StillDriver({ blend, shapes, count, emphasis }: StillProps) {
   const invalidate = useThree((s) => s.invalidate)
   const shown = useRef('')
   useEffect(() => {
     const check = () => {
-      const b = blend()
-      const key = b.mix < 0.5 ? b.from : b.to
+      const key = stillKey(blend())
       if (key !== shown.current) {
         shown.current = key
         invalidate()

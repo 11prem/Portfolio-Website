@@ -90,8 +90,8 @@ export default function FieldDebug() {
     return s
   }, [count, fontsReady])
 
-  const state = useRef<FieldBlend>({ from, to, mix, accent: palette[accent] })
-  state.current = { from, to, mix, accent: palette[accent] }
+  const state = useRef<FieldBlend>({ from, to, mix, accents: [palette[accent], palette[accent]] })
+  state.current = { from, to, mix, accents: [palette[accent], palette[accent]] }
 
   if (!shapes) return null
   const sel = { font: '11px/1 var(--f-mono)', background: 'var(--c-base-2)', color: 'var(--c-ink)', border: '1px solid var(--c-rule)' }

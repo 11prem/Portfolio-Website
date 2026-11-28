@@ -3,7 +3,8 @@ import { act, renderHook } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { useContextLoss } from '../../src/field/useContextLoss'
 import { usePrefersReducedMotion } from '../../src/field/usePrefersReducedMotion'
-import { buildTextures } from '../../src/field/FieldPoints'
+import { buildTextures, deriveFrame, stillKey, type FieldBlend } from '../../src/field/FieldPoints'
+import { palette } from '../../src/field/palette'
 
 const lose = (el: HTMLCanvasElement) => el.dispatchEvent(new Event('webglcontextlost', { cancelable: true }))
 
@@ -80,5 +81,30 @@ describe('buildTextures', () => {
     const t = buildTextures({}, 10)
     expect(t.map.size).toBe(0)
     expect(t.fallback).toBeNull()
+  })
+})
+
+describe('deriveFrame', () => {
+  const blend = (mix: number): FieldBlend => ({ from: 'agents', to: 'search', mix, accents: [palette.agents, palette.search] })
+
+  it('still: snaps mix, stops motion and shows the shown chapter accent (never a half-way blend)', () => {
+    for (const [mix, shown, accent] of [
+      [0.3, 0, palette.agents],
+      [0.5, 1, palette.search],
+      [0.7, 1, palette.search],
+    ] as const) {
+      const f = deriveFrame(blend(mix), true)
+      expect(f.mix).toBe(shown)
+      expect(f.motion).toBe(0)
+      expect(f.accent).toEqual(accent)
+      expect(stillKey(blend(mix))).toBe(`${shown ? 'search' : 'agents'}|${accent.join(',')}`)
+    }
+  })
+
+  it('moving: passes mix through and interpolates the accent', () => {
+    const f = deriveFrame(blend(0.25), false)
+    expect(f.mix).toBe(0.25)
+    expect(f.motion).toBe(1)
+    f.accent.forEach((v, k) => expect(v).toBeCloseTo(palette.agents[k] + (palette.search[k] - palette.agents[k]) * 0.25, 9))
   })
 })

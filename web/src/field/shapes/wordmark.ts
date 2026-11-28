@@ -49,7 +49,7 @@ export function wordmarkShape(n: number, lines: string[], fontFamily: string, sa
   if (pts.length === 0) return s
   // Light (narrow-screen) field: drop the subline. At ~12 CSS px tall it breaks up into noise as dots, and the
   // page's real <h1> carries the text anyway. The main line then fills the width.
-  if (isLight(n)) {
+  if (isLight(n) && lines.length > 1) {
     const start = sublineStart(pts)
     if (start < Infinity) pts = pts.filter(([, y]) => y < start)
   }
