@@ -7,33 +7,46 @@ import { content } from '../src/content'
 const PROJECT_IDS = ['agents', 'meetassist', 'resolve', 'uomi', 'migration', 'aarcs', 'robotarm']
 const BLOCKLIST = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'nda-blocklist.local.txt')
 
-// Every string in the content (and every object key) with its path, so failures can name a field.
+// Field names written in code (see content.types.ts). Any other key is public copy, so paths show its position, never its text.
+const FIELDS = new Set(
+  `person name title positioning location email links github linkedin resume bio roles org start end summary projects id kicker
+  story built stack video webm mp4 poster label images src alt nda href publication venue date education degree school score
+  skills languages passages text target`.split(/\s+/),
+)
+
+// Every string in the content (and every object key) with a path, so failures can name a field without echoing copy.
 const leaves = (v: unknown, path: string): [string, string][] =>
   typeof v === 'string'
     ? [[path, v]]
     : Array.isArray(v)
       ? v.flatMap((x, i) => leaves(x, `${path}[${i}]`))
       : v && typeof v === 'object'
-        ? Object.entries(v).flatMap(([k, x]): [string, string][] => [[`${path}.${k} (key)`, k], ...leaves(x, `${path}.${k}`)])
+        ? Object.entries(v).flatMap(([k, x], i): [string, string][] => [
+            [`${path}[key #${i}]`, k],
+            ...leaves(x, FIELDS.has(k) ? `${path}.${k}` : `${path}[value #${i}]`),
+          ])
         : []
 
 // 2-4 sentence rule: a break is . ! ? followed by whitespace or the end. "e.g." is not a break; "0.5" never is.
 const sentences = (text: string) =>
   text.replace(/\b(e\.g|i\.e|vs)\./gi, '$1').split(/(?<=[.!?])\s+/).filter(Boolean).length
 
+// Blocklist lines that count: trimmed, not blank, not a # comment, with their 1-based line numbers.
+const activeTerms = (lines: string[]): [string, number][] =>
+  lines.map((raw, i): [string, number] => [raw.trim(), i + 1]).filter(([t]) => t && !t.startsWith('#'))
+
 // Whole-word, case-insensitive match of each blocklist line against the serialised content.
+// Known limits: matches JSON-serialised text, curly vs straight apostrophes differ, spacing and dash variants are not normalised.
 // Reports paths and line numbers only, never the term: CI logs may be public.
 const ndaHits = (value: unknown, lines: string[]): string[] => {
   const all = leaves(value, 'content')
   const serialised = JSON.stringify(value)
-  return lines.flatMap((raw, i) => {
-    const term = raw.trim()
-    if (!term || term.startsWith('#')) return []
+  return activeTerms(lines).flatMap(([term, line]) => {
     const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
     const re = new RegExp(`(?<![\\p{L}\\p{N}_])${escaped}(?![\\p{L}\\p{N}_])`, 'iu')
     if (!re.test(serialised)) return []
     const where = all.filter(([, s]) => re.test(s)).map(([p]) => p)
-    return (where.length ? where : ['content (serialised)']).map((p) => `${p} matches blocklist line ${i + 1}`)
+    return (where.length ? where : ['content (serialised)']).map((p) => `${p} matches blocklist line ${line}`)
   })
 }
 
@@ -89,12 +102,13 @@ describe('projects', () => {
     for (const href of hrefs) expect(href).toMatch(/^https:\/\//)
   })
 
-  it('keeps nda projects free of links and video', () => {
+  it('keeps nda projects free of links, video and images', () => {
     const nda = content.projects.filter((p) => p.nda)
     expect(nda.length).toBeGreaterThan(0)
     for (const p of nda) {
       expect(p.links, p.id).toBeUndefined()
       expect(p.video, p.id).toBeUndefined()
+      expect(p.images, p.id).toBeUndefined()
     }
   })
 })
@@ -130,17 +144,41 @@ describe('guards', () => {
     expect(leaves(content, 'content').filter(([, s]) => emoji.test(s)).map(([p]) => p)).toEqual([])
   })
 
+  it('is written in the first person', () => {
+    const third = /\b(he|him|his|she|her|hers|himself|herself)\b/i
+    expect(leaves(content, 'content').filter(([, s]) => third.test(s)).map(([p]) => p)).toEqual([])
+  })
+
   it('matches blocklist terms whole-word and case-insensitively, without echoing them', () => {
-    const doc = { a: { b: ['Shipped for ACME Corp today', 'acmeology'] } }
-    expect(ndaHits(doc, ['# comment', '', 'acme'])).toEqual(['content.a.b[0] matches blocklist line 3'])
+    const doc = { person: { bio: ['Shipped for ACME Corp today', 'acmeology'] } }
+    expect(ndaHits(doc, ['# comment', '', 'acme'])).toEqual(['content.person.bio[0] matches blocklist line 3'])
     expect(ndaHits(doc, ['C++'])).toEqual([])
-    expect(ndaHits({ k: 'built in C++ daily' }, ['C++'])).toEqual(['content.k matches blocklist line 1'])
+    expect(ndaHits({ summary: 'built in C++ daily' }, ['C++'])).toEqual(['content.summary matches blocklist line 1'])
+    expect(activeTerms(['# c', '', ' x ', `${String.fromCharCode(0xfeff)}y`])).toEqual([['x', 3], ['y', 4]])
+  })
+
+  it('reports hits in dynamic keys and their values by position, never by text', () => {
+    const doc = { skills: { 'Acme Tools': ['uses acme daily'], Other: ['acme'] } }
+    const hits = ndaHits(doc, ['acme'])
+    expect(hits).toEqual([
+      'content.skills[key #0] matches blocklist line 1',
+      'content.skills[value #0][0] matches blocklist line 1',
+      'content.skills[value #1][0] matches blocklist line 1',
+    ])
+    expect(hits.join('\n')).not.toMatch(/acme|tools|other/i)
   })
 
   const hasBlocklist = existsSync(BLOCKLIST)
   if (!hasBlocklist) console.warn('web/nda-blocklist.local.txt not found: NDA guard skipped')
+  const blocklist = hasBlocklist ? readFileSync(BLOCKLIST, 'utf8') : ''
+
+  // Messages below carry no file content: they only say what is wrong with the file.
+  it.skipIf(!hasBlocklist)('has a blocklist that actually loaded', () => {
+    expect(blocklist.includes('\u0000'), 'blocklist contains NUL characters (UTF-16?): save it as UTF-8').toBe(false)
+    expect(activeTerms(blocklist.split(/\r?\n/)).length, 'blocklist has no active terms').toBeGreaterThan(0)
+  })
 
   it.skipIf(!hasBlocklist)('contains no NDA blocklist term', () => {
-    expect(ndaHits(content, readFileSync(BLOCKLIST, 'utf8').split(/\r?\n/))).toEqual([])
+    expect(ndaHits(content, blocklist.split(/\r?\n/))).toEqual([])
   })
 })
