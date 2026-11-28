@@ -82,3 +82,12 @@ android-sdk/
 .env
 backend/.env
 frontend/.env
+
+# Redesign (web/, reel/)
+web/node_modules
+web/dist
+web/test-results
+web/playwright-report
+reel/node_modules
+reel/out
+**/nda-blocklist.local.txt
