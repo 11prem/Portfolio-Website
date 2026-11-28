@@ -1,0 +1,51 @@
+export type ProjectId = 'agents' | 'meetassist' | 'resolve' | 'uomi' | 'migration' | 'aarcs' | 'robotarm'
+
+type YearMonth = `${number}-${number}`
+
+export type Project = {
+  id: ProjectId
+  title: string
+  kicker: string
+  summary: string
+  story: string
+  built: string[]
+  stack: string[]
+  links?: { label: string; href: string }[]
+  video?: { webm: string; mp4: string; poster: string; label: string }
+  images?: { src: string; alt: string }[]
+  nda?: boolean
+}
+
+export type Role = {
+  org: string
+  title: string
+  start: YearMonth
+  end: YearMonth | 'present'
+  summary: string
+}
+
+export type Passage = {
+  id: string
+  text: string
+  target: ProjectId | 'about' | 'earlier'
+}
+
+export type Content = {
+  person: {
+    name: 'Prem B'
+    title: 'AI Engineer'
+    positioning: string
+    location: 'Chennai, India'
+    email: 'prem112004@gmail.com'
+    links: { github: string; linkedin: string }
+    resume: '/resume/Prem_B_Resume.pdf'
+    bio: string[]
+  }
+  roles: Role[]
+  projects: Project[]
+  publication: { title: string; venue: string; date: string; summary: string }
+  education: { degree: string; school: string; start: string; end: string; score: string }[]
+  skills: Record<string, string[]>
+  languages: string[]
+  passages: Passage[]
+}
