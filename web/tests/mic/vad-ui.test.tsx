@@ -1,0 +1,273 @@
+import { act, fireEvent, render, renderHook, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { content } from '../../src/content'
+import MicDemo from '../../src/mic/MicDemo'
+import { useMic } from '../../src/mic/useMic'
+import { clearWave, getWave } from '../../src/state/wave'
+
+const { mic: copy } = content
+
+// A stand-in microphone: two tracks, and an analyser whose signal is a constant, so its RMS is `amp`.
+const mic = {
+  amp: 0,
+  tracks: [] as { stop: ReturnType<typeof vi.fn> }[],
+  close: vi.fn(),
+  gum: vi.fn(),
+  contexts: 0,
+  io: null as null | ((entries: { isIntersecting: boolean }[]) => void),
+}
+
+const setMediaDevices = (value: unknown) =>
+  Object.defineProperty(navigator, 'mediaDevices', { value, configurable: true })
+
+beforeEach(() => {
+  vi.useFakeTimers()
+  mic.amp = 0
+  mic.tracks = [{ stop: vi.fn() }, { stop: vi.fn() }]
+  mic.close = vi.fn().mockResolvedValue(undefined)
+  mic.gum = vi.fn().mockResolvedValue({ getTracks: () => mic.tracks })
+  mic.contexts = 0
+  mic.io = null
+  setMediaDevices({ getUserMedia: mic.gum })
+  vi.stubGlobal(
+    'AudioContext',
+    class {
+      constructor() {
+        mic.contexts++
+      }
+      createMediaStreamSource = () => ({ connect: (n: unknown) => n })
+      createAnalyser = () => ({ fftSize: 0, getFloatTimeDomainData: (b: Float32Array) => b.fill(mic.amp) })
+      resume = () => Promise.resolve()
+      close = mic.close
+    },
+  )
+  vi.stubGlobal(
+    'IntersectionObserver',
+    class {
+      constructor(cb: (entries: { isIntersecting: boolean }[]) => void) {
+        mic.io = cb
+      }
+      observe = vi.fn()
+      disconnect = vi.fn()
+    },
+  )
+})
+afterEach(() => {
+  clearWave()
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+  Reflect.deleteProperty(navigator, 'mediaDevices')
+})
+
+const flush = () => act(async () => {})
+const tick = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))
+const press = async (name: string) => {
+  fireEvent.click(screen.getByRole('button', { name }))
+  await flush()
+}
+const trackStops = () => mic.tracks.map((t) => t.stop.mock.calls.length)
+
+describe('MicDemo', () => {
+  it('offers the demo, with its caption, and does not touch the microphone until asked', () => {
+    render(<MicDemo />)
+    expect(screen.getByRole('button', { name: 'Try it — nothing leaves your browser' })).toBeVisible()
+    expect(screen.getByText(copy.caption)).toBeVisible()
+    expect(mic.gum).not.toHaveBeenCalled()
+    expect(getWave()).toBeNull()
+  })
+
+  it('keeps the strings it was specified with', () => {
+    expect(copy.cta).toBe('Try it — nothing leaves your browser')
+    expect(copy.blocked).toBe('Mic blocked — showing a demo signal')
+    expect(copy.caption).toBe(
+      'Simple in-browser voice detection. MeetAssist itself uses Silero VAD with whisper.cpp / IndicConformer.',
+    )
+  })
+
+  it('has a polite live region for the state, present from the start', () => {
+    render(<MicDemo />)
+    expect(screen.getByRole('status')).toHaveAttribute('aria-live', 'polite')
+  })
+
+  it('listens: asks for audio only, shows silence, then speech and a segment count, and feeds the field', async () => {
+    render(<MicDemo />)
+    await press(copy.cta)
+    expect(mic.gum).toHaveBeenCalledWith({ audio: true })
+    expect(screen.getByRole('status')).toHaveTextContent('listening')
+    await tick(200)
+    expect(screen.getByText(/silence · 0 segments/)).toBeInTheDocument()
+
+    mic.amp = 0.1 // -20 dBFS
+    await tick(400)
+    expect(screen.getByText(/speech · 1 segment\b/)).toBeInTheDocument()
+    expect(getWave()).not.toBeNull()
+    expect(Math.max(...getWave()!)).toBeGreaterThan(0.5)
+
+    mic.amp = 0
+    await tick(1000)
+    expect(screen.getByText(/silence · 1 segment\b/)).toBeInTheDocument()
+  })
+
+  it('samples at most 30 times a second', async () => {
+    render(<MicDemo />)
+    await press(copy.cta)
+    mic.amp = 0.1
+    await tick(1000)
+    const loud = [...getWave()!].filter((v) => v > 0).length
+    expect(loud).toBeLessThanOrEqual(31)
+    expect(loud).toBeGreaterThan(20)
+  })
+
+  it('stop() stops every track, closes the audio context and clears the field', async () => {
+    render(<MicDemo />)
+    await press(copy.cta)
+    mic.amp = 0.1
+    await tick(300)
+    await press(copy.stop)
+    expect(trackStops()).toEqual([1, 1])
+    expect(mic.close).toHaveBeenCalledTimes(1)
+    expect(getWave()).toBeNull()
+    expect(screen.getByRole('button', { name: copy.cta })).toBeVisible()
+    expect(screen.getByRole('status')).toBeEmptyDOMElement()
+  })
+
+  it('releases the microphone when it unmounts', async () => {
+    const { unmount } = render(<MicDemo />)
+    await press(copy.cta)
+    unmount()
+    expect(trackStops()).toEqual([1, 1])
+    expect(mic.close).toHaveBeenCalledTimes(1)
+    expect(getWave()).toBeNull()
+  })
+
+  it('releases the microphone when its chapter leaves the viewport', async () => {
+    render(<MicDemo />)
+    await press(copy.cta)
+    act(() => mic.io!([{ isIntersecting: true }]))
+    expect(trackStops()).toEqual([0, 0])
+    act(() => mic.io!([{ isIntersecting: false }]))
+    expect(trackStops()).toEqual([1, 1])
+    expect(mic.close).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole('button', { name: copy.cta })).toBeVisible()
+  })
+
+  it('denied permission falls back to demo: says so, runs a looped signal, and does not throw', async () => {
+    mic.gum.mockRejectedValue(new DOMException('Permission denied', 'NotAllowedError'))
+    render(<MicDemo />)
+    await press(copy.cta)
+    expect(screen.getByText('Mic blocked — showing a demo signal')).toBeVisible()
+    expect(mic.contexts).toBe(0)
+
+    await tick(1500) // the demo signal's first utterance
+    expect(screen.getByText(/speech · 1 segment\b/)).toBeInTheDocument()
+    expect(getWave()).not.toBeNull()
+    await tick(6000)
+    expect(screen.getByText(/segments\b/)).toBeInTheDocument() // it keeps looping
+  })
+
+  it('treats a missing microphone like a blocked one, without throwing', async () => {
+    mic.gum.mockRejectedValue(new DOMException('No device', 'NotFoundError'))
+    render(<MicDemo />)
+    await press(copy.cta)
+    expect(screen.getByText(copy.unavailable)).toBeVisible()
+    await tick(1500)
+    expect(screen.getByText(/speech · 1 segment\b/)).toBeInTheDocument()
+  })
+
+  it('without getUserMedia it is unsupported and shows the demo signal', async () => {
+    setMediaDevices(undefined)
+    render(<MicDemo />)
+    await press(copy.cta)
+    expect(screen.getByText(copy.unavailable)).toBeVisible()
+    await tick(1500)
+    expect(getWave()).not.toBeNull()
+  })
+
+  it('stops the demo signal too: stop, unmount and leaving the viewport all end it', async () => {
+    mic.gum.mockRejectedValue(new DOMException('x', 'NotAllowedError'))
+    const { unmount } = render(<MicDemo />)
+    await press(copy.cta)
+    await tick(500)
+    expect(getWave()).not.toBeNull()
+    act(() => mic.io!([{ isIntersecting: false }]))
+    expect(getWave()).toBeNull()
+    expect(screen.getByRole('button', { name: copy.cta })).toBeVisible()
+    await press(copy.cta)
+    await tick(500)
+    expect(getWave()).not.toBeNull()
+    unmount()
+    expect(getWave()).toBeNull()
+  })
+
+  it('stops a microphone that was granted after the visitor had already stopped', async () => {
+    let grant!: (s: unknown) => void
+    mic.gum.mockReturnValue(new Promise((r) => (grant = r)))
+    render(<MicDemo />)
+    await press(copy.cta)
+    expect(screen.getByRole('status')).toHaveTextContent(copy.asking)
+    await press(copy.stop) // while the permission prompt is still open
+    await act(async () => grant({ getTracks: () => mic.tracks }))
+    expect(trackStops()).toEqual([1, 1])
+    expect(mic.contexts).toBe(0)
+    expect(screen.getByRole('button', { name: copy.cta })).toBeVisible()
+    expect(getWave()).toBeNull()
+  })
+
+  it('does not leak the stream when the audio context cannot be made', async () => {
+    vi.stubGlobal(
+      'AudioContext',
+      class {
+        constructor() {
+          throw new Error('no audio')
+        }
+      },
+    )
+    render(<MicDemo />)
+    await press(copy.cta)
+    expect(trackStops()).toEqual([1, 1])
+    expect(screen.getByText(copy.unavailable)).toBeVisible()
+  })
+})
+
+describe('useMic', () => {
+  it('goes idle -> asking -> live, exposes the analyser, and stop() releases everything', async () => {
+    const { result } = renderHook(() => useMic())
+    expect(result.current.state).toBe('idle')
+    expect(result.current.analyser).toBeNull()
+    let started!: Promise<void>
+    act(() => {
+      started = result.current.start()
+    })
+    expect(result.current.state).toBe('asking')
+    await act(() => started)
+    expect(result.current.state).toBe('live')
+    expect(result.current.analyser).not.toBeNull()
+
+    act(() => result.current.stop())
+    expect(trackStops()).toEqual([1, 1])
+    expect(mic.close).toHaveBeenCalledTimes(1)
+    expect(result.current.state).toBe('idle')
+    expect(result.current.analyser).toBeNull()
+  })
+
+  it('reports denied for NotAllowedError and keeps no stream', async () => {
+    mic.gum.mockRejectedValue(new DOMException('no', 'NotAllowedError'))
+    const { result } = renderHook(() => useMic())
+    await act(() => result.current.start())
+    expect(result.current.state).toBe('denied')
+    expect(result.current.analyser).toBeNull()
+  })
+
+  it('reports unsupported when there is no getUserMedia', async () => {
+    setMediaDevices({})
+    const { result } = renderHook(() => useMic())
+    await act(() => result.current.start())
+    expect(result.current.state).toBe('unsupported')
+  })
+
+  it('stop() with nothing running is harmless', () => {
+    const { result } = renderHook(() => useMic())
+    expect(() => act(() => result.current.stop())).not.toThrow()
+    expect(result.current.state).toBe('idle')
+  })
+})

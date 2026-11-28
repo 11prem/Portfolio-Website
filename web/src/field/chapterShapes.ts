@@ -7,7 +7,7 @@ import { horizonShape } from './shapes/horizon'
 import { latticeShape } from './shapes/lattice'
 import { screenShape } from './shapes/screen'
 import { BOX, gauss, PITCH, rng, withSpread, type Shape } from './shapes/util'
-import { waveformShape } from './shapes/waveform'
+import { waveformShape, type WaveLayout } from './shapes/waveform'
 import { wordmarkShape, type Sampler } from './shapes/wordmark'
 
 /** Task 7's corpus.json: one embedded position per search passage. */
@@ -53,6 +53,16 @@ function place(s: Shape, { k = 1, dx = 0, dy = 0 }: Place, halfW: number, halfH:
     s[i] = Math.max(-lim[a], Math.min(lim[a], s[i] * k + off[a]))
   }
   return s
+}
+
+const WAVE_WIDE: Place = { k: 0.5, dx: -4.2 }
+const waveTall = (up: number): Place => ({ k: 0.55, dy: up })
+
+/** Where the MeetAssist waveform sits and its dot step: the live one (writeWave) is laid out from this, so it takes the resting one's place. */
+export function waveLayout(view: View): WaveLayout {
+  const layout = layoutFor(view)
+  const { k = 1, dx = 0, dy = 0 } = layout.portrait ? waveTall(liftFor(view, layout)) : WAVE_WIDE
+  return { k, dx, dy, step: 0.8 * PITCH * layout.spread } // 0.8: the pitch waveformShape quantises its bars to
 }
 
 const EDGES: [string, string][] = [
@@ -148,7 +158,7 @@ export function buildChapterShapes(
       wordmarkShape(n, [name.toUpperCase(), title.toUpperCase()], 'Host Grotesk Variable', sampler),
     ),
     agents: build({ dy: up }, () => graphShape(n, pick(NODES_WIDE, NODES_TALL), EDGES)),
-    meetassist: build(pick({ k: 0.5, dx: -4.2 }, { k: 0.55, dy: up }), () => waveformShape(n, speech())),
+    meetassist: build(pick(WAVE_WIDE, waveTall(up)), () => waveformShape(n, speech())),
     search: build(pick({ k: 0.5, dx: 3.2 }, { k: 0.62, dy: up }), () => cloudShape(n, anchors)),
     uomi: build(pick({ dx: -4.2 }, { dy: up }), () => screenShape(n, (screenH * 9) / 19.5, screenH, 0.42)),
     migration: build(pick({ k: 0.5, dx: 2.6 }, { k: 0.55, dy: up }), () => latticeShape(n, 6, 7)),

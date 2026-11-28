@@ -64,3 +64,21 @@ for (const [width, height] of [[375, 812], [1440, 900]]) {
     await expect(page.getByRole('dialog').getByRole('heading', { name: 'MeetAssist' })).toBeVisible()
   })
 }
+
+for (const [width, height] of [[375, 812], [1440, 900]]) {
+  test(`mic demo: with no microphone it runs its demo signal, stops on request, and nothing overflows at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await page.goto('/')
+    await expect(page.getByRole('progressbar', { name: 'Loading' })).toHaveCount(0)
+    const go = page.getByRole('button', { name: 'Try it — nothing leaves your browser' })
+    await go.scrollIntoViewIfNeeded()
+    // Playwright's headless browser has no microphone to offer, so getUserMedia rejects and the demo falls back to its own signal.
+    await go.click()
+    await expect(page.locator('#meetassist [role=status]')).toContainText('showing a demo signal')
+    await expect(page.locator('#meetassist .mic__state')).toContainText(/(speech|silence) · \d+ segments?/)
+    await expect.poll(() => findOverflow(page), { message: 'the longest state line stays inside the viewport' }).toEqual([])
+    await page.getByRole('button', { name: 'Stop' }).click()
+    await expect(page.locator('#meetassist [role=status]')).toHaveText('')
+    await expect(go).toBeVisible()
+  })
+}

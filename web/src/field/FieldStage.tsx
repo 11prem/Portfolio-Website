@@ -3,17 +3,18 @@ import { content } from '../content'
 import corpus from '../search/corpus.json'
 import type { Corpus } from '../search/search'
 import { useHits } from '../state/hits'
-import { buildChapterShapes, layoutFor } from './chapterShapes'
+import { buildChapterShapes, layoutFor, waveLayout } from './chapterShapes'
 import { chooseCount } from './degrade'
 import FieldCanvas from './FieldCanvas'
 import type { Shapes } from './FieldPoints'
+import type { WaveLayout } from './shapes/waveform'
 
 const FONT_TIMEOUT_MS = 3000
 // Anchor i of the search shape is passage i: the corpus (and the seeded stand-in) are both in passage order.
 const ANCHOR = new Map(content.passages.map((p, i) => [p.id, i]))
 
 type Props = { onReady: () => void; onLost: () => void }
-type Built = { shapes: Shapes; layoutWidth: number }
+type Built = { shapes: Shapes; layoutWidth: number; wave: WaveLayout }
 
 /**
  * The lazily loaded WebGL half of the film: builds every chapter shape for the current viewport, then mounts the
@@ -51,7 +52,11 @@ export default function FieldStage({ onReady, onLost }: Props) {
       const view = { width: window.innerWidth, height: window.innerHeight }
       try {
         const { items } = corpus as unknown as Corpus // empty until `npm run corpus`: the anchors are then seeded from the passage ids
-        setBuilt({ shapes: buildChapterShapes(count, content, items, { view }), layoutWidth: layoutFor(view).layoutWidth })
+        setBuilt({
+          shapes: buildChapterShapes(count, content, items, { view }),
+          layoutWidth: layoutFor(view).layoutWidth,
+          wave: waveLayout(view),
+        })
       } catch {
         lost() // a failed build must not leave the loader at 2/3 with scroll locked; the site runs without the field
       }
@@ -71,6 +76,7 @@ export default function FieldStage({ onReady, onLost }: Props) {
       count={count}
       shapes={built.shapes}
       layoutWidth={built.layoutWidth}
+      wave={built.wave}
       hits={anchors}
       onDegrade={setCount}
       onContextLost={onLost}

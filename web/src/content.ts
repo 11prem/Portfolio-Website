@@ -223,6 +223,16 @@ export const content: Content = {
     contact: { title: 'Contact' },
   },
 
+  // The microphone demo in the MeetAssist chapter.
+  mic: {
+    cta: 'Try it — nothing leaves your browser',
+    stop: 'Stop',
+    asking: 'Waiting for microphone permission',
+    blocked: 'Mic blocked — showing a demo signal',
+    unavailable: 'No microphone available — showing a demo signal',
+    caption: 'Simple in-browser voice detection. MeetAssist itself uses Silero VAD with whisper.cpp / IndicConformer.',
+  },
+
   // Search corpus: 2–4 sentences each, real facts only.
   passages: [
     { id: 'agents-1', target: 'agents', text: 'I build multi-agent LLM pipelines that generate code in a legacy core-banking language. One agent writes, another validates and a third reviews. The client is a global financial-services firm.' },

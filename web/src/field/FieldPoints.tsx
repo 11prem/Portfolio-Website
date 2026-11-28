@@ -2,6 +2,9 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import type { Shape } from './shapes/util'
+import type { WaveLayout } from './shapes/waveform'
+import { getWave } from '../state/wave'
+import { stepWave, type WaveState } from './liveWave'
 import { ink, palette, type RGB } from './palette'
 import { useCursor } from './useCursor'
 import vert from './field.vert.glsl?raw'
@@ -103,11 +106,14 @@ type Props = {
   /** Search hits to light: anchors of the `hitShape` shape. */
   hits?: FieldHit[]
   hitShape?: string
+  /** Where the MeetAssist waveform sits; without it the shape never goes live. */
+  wave?: WaveLayout
 }
 
 const NO_HITS: FieldHit[] = []
+const WAVE_SHAPE = 'meetassist'
 
-export function FieldPoints({ count, shapes, blend, still, emphasis, layoutWidth = BOX_W, hits = NO_HITS, hitShape = 'search' }: Props) {
+export function FieldPoints({ count, shapes, blend, still, emphasis, layoutWidth = BOX_W, hits = NO_HITS, hitShape = 'search', wave }: Props) {
   const cursor = useCursor()
   const { camera } = useThree()
   const group = useRef<THREE.Group>(null)
@@ -175,6 +181,7 @@ export function FieldPoints({ count, shapes, blend, still, emphasis, layoutWidth
   const tilt = useRef({ x: 0, y: 0 })
   const missing = useRef(new Set<string>())
   const frame = useMemo<Frame>(() => ({ mix: 0, motion: 1, accent: [0, 0, 0] }), [])
+  const live = useRef<WaveState | null>(null)
 
   useFrame((state, dt) => {
     if (!textures.fallback) return
@@ -194,6 +201,17 @@ export function FieldPoints({ count, shapes, blend, still, emphasis, layoutWidth
     u.uPixelRatio.value = state.viewport.dpr
     ;(u.uEmphasis.value as THREE.Vector2).set(+emphasis.includes(b.from), +emphasis.includes(b.to))
     ;(u.uHitShape.value as THREE.Vector2).set(+(b.from === hitShape), +(b.to === hitShape))
+
+    // MeetAssist's waveform follows the mic demo: its texture array is rewritten in place, at most 30 times a second.
+    const shown = b.mix < 0.5 ? b.from : b.to
+    live.current = stepWave(
+      live.current,
+      textures.map.get(WAVE_SHAPE),
+      { bars: getWave(), still, shown: shown === WAVE_SHAPE, onScreen: b.from === WAVE_SHAPE || b.to === WAVE_SHAPE },
+      state.clock.elapsedTime,
+      count,
+      wave,
+    )
 
     const acc = u.uAccent.value as THREE.Vector3
     if (still) acc.set(...f.accent)

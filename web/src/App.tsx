@@ -12,6 +12,7 @@ import Loader from './chrome/Loader'
 import Nav from './chrome/Nav'
 import FieldLayer, { loadProgress, type FieldStatus } from './field/FieldLayer'
 import ProjectPanel from './panel/ProjectPanel'
+import MicDemo from './mic/MicDemo'
 import { usePanelRoute } from './panel/usePanelRoute'
 import { lockScroll } from './scroll/useSmoothScroll'
 import { useProgress } from './state/progress'
@@ -69,7 +70,7 @@ function Site() {
       <main ref={main} data-field={field}>
         <Intro />
         <ProjectChapter id="agents" bias="left" onOpen={open} />
-        <ProjectChapter id="meetassist" bias="right" onOpen={open} slot={<div className="slot" data-slot="mic" />} />
+        <ProjectChapter id="meetassist" bias="right" onOpen={open} slot={<div className="slot" data-slot="mic"><MicDemo /></div>} />
         <Search onOpen={open} />
         <ProjectChapter id="uomi" bias="right" onOpen={open} />
         <ProjectChapter id="migration" bias="left" onOpen={open} />

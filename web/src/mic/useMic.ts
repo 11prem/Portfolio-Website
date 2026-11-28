@@ -1,0 +1,63 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+
+export type MicState = 'idle' | 'asking' | 'live' | 'denied' | 'unsupported'
+type Held = { stream: MediaStream; ctx?: AudioContext }
+
+/**
+ * The microphone, opt-in and analysis-only: audio is requested only from start(), only measured (an AnalyserNode that
+ * is never connected to the speakers), and never recorded, stored or sent. stop() ends every track and closes the
+ * audio context, and so does unmounting. A refusal or a missing microphone is a state, not an exception.
+ */
+export function useMic() {
+  const [state, setState] = useState<MicState>('idle')
+  const [analyser, setAnalyser] = useState<AnalyserNode | null>(null)
+  const held = useRef<Held | null>(null)
+  const attempt = useRef(0) // a start() that is answered after stop() or unmount must not take the microphone
+
+  const release = useCallback(() => {
+    const h = held.current
+    held.current = null
+    h?.stream.getTracks().forEach((t) => t.stop())
+    void h?.ctx?.close().catch(() => {})
+  }, [])
+
+  const stop = useCallback(() => {
+    attempt.current++
+    release()
+    setAnalyser(null)
+    setState('idle')
+  }, [release])
+
+  const start = useCallback(async () => {
+    if (!navigator.mediaDevices?.getUserMedia) return setState('unsupported')
+    const mine = ++attempt.current
+    setState('asking')
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      if (mine !== attempt.current) return stream.getTracks().forEach((t) => t.stop()) // stopped while the prompt was open
+      held.current = { stream } // held before anything else can throw, so release() always finds it
+      const ctx = (held.current.ctx = new AudioContext())
+      const node = ctx.createAnalyser()
+      node.fftSize = 2048 // 43 ms at 48 kHz: covers the gap between two 30 Hz reads
+      ctx.createMediaStreamSource(stream).connect(node)
+      await ctx.resume().catch(() => {}) // created after an await: some browsers start it suspended
+      if (mine !== attempt.current) return // stop() already released everything
+      setAnalyser(node)
+      setState('live')
+    } catch (e) {
+      if (mine !== attempt.current) return
+      release()
+      setState((e as DOMException)?.name === 'NotAllowedError' ? 'denied' : 'unsupported') // no usable mic is the same to the demo
+    }
+  }, [release])
+
+  useEffect(
+    () => () => {
+      attempt.current++
+      release()
+    },
+    [release],
+  )
+
+  return { state, start, stop, analyser }
+}

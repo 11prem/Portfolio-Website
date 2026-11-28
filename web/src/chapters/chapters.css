@@ -144,6 +144,30 @@ dd {
   width: 100%;
 }
 
+/* The MeetAssist mic demo: a text door under a hairline, a mono state line and a quiet caption. */
+.mic {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s-2);
+  max-width: 44ch;
+  padding-top: var(--s-4);
+  border-top: 1px solid var(--c-rule);
+}
+.mic .open {
+  text-align: start; /* a button centres its text; when the label wraps on a phone it must stay on the left edge */
+  text-wrap: balance;
+}
+.mic__state {
+  min-height: calc(var(--t-mono) * 1.8 * 2); /* reserved: the answer arrives (and wraps) without moving the caption */
+}
+.mic__caption {
+  margin-top: var(--s-2);
+  font-size: var(--t-small);
+  line-height: 1.45;
+  color: var(--c-ink-dim);
+}
+
 /* Phone: right-bias chapters keep their asymmetry as an indent. */
 .chapter--card {
   min-height: 130svh;

@@ -4,6 +4,7 @@ import { getProgress, subscribe } from '../state/progress'
 import { COUNT_LITE, shouldDegrade } from './degrade'
 import { palette } from './palette'
 import { CAM_Z, FieldPoints, FOV, stillKey, type FieldBlend, type FieldHit, type Shapes } from './FieldPoints'
+import type { WaveLayout } from './shapes/waveform'
 import { useContextLoss } from './useContextLoss'
 import { usePrefersReducedMotion } from './usePrefersReducedMotion'
 
@@ -26,6 +27,8 @@ type Props = {
   layoutWidth?: number
   /** Search hits to light in the field. */
   hits?: FieldHit[]
+  /** Where the MeetAssist waveform sits; with it, the mic demo can drive that shape live. */
+  wave?: WaveLayout
 }
 
 const INTRO = ['intro']
@@ -100,6 +103,7 @@ export default function FieldCanvas({
   emphasis = INTRO,
   layoutWidth,
   hits,
+  wave,
 }: Props) {
   const reduced = usePrefersReducedMotion()
   const still = stillProp ?? reduced
@@ -124,7 +128,7 @@ export default function FieldCanvas({
         attachContextLoss(gl.domElement)
       }}
     >
-      <FieldPoints count={count} shapes={shapes} blend={blend} still={still} emphasis={emphasis} layoutWidth={layoutWidth} hits={hits} />
+      <FieldPoints count={count} shapes={shapes} blend={blend} still={still} emphasis={emphasis} layoutWidth={layoutWidth} hits={hits} wave={wave} />
       {still ? <StillDriver blend={blend} shapes={shapes} count={count} emphasis={emphasis} hits={hits} /> : <DegradeWatch count={count} onDegrade={onDegrade} />}
     </Canvas>
   )
