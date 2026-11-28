@@ -30,11 +30,18 @@ export function put(s: Shape, i: number, x: number, y: number, z: number): void 
 /** Dot pitch in world units (~4 CSS px at 1440 wide): structures are drawn as evenly spaced dots, not solid fills. */
 export const PITCH = 0.045
 
+/** Spread factor for an n-point field: 1 at 250k, ~2.8 at 60k. */
+export const spreadFor = (n: number) => Math.max(1, (250_000 / Math.max(1, n)) ** 0.72)
+
 /**
- * Pitch for an n-point field. The light field (60k) is the narrow-screen field, where the whole box is shrunk
- * to fit the width, so its dots spread out (√(250k/n)) to stay separate instead of aliasing into moiré.
+ * Pitch for an n-point field. The light field (60k) is the narrow-screen field, where the whole box shrinks to
+ * ~0.26× to fit 375 px; at 60k the pitch is ~0.125 world ≈ 2.6 CSS px there, wide enough for 1.4 px dots to
+ * stay separate instead of aliasing into moiré.
  */
-export const pitchFor = (n: number) => PITCH * Math.max(1, Math.sqrt(250_000 / Math.max(1, n)))
+export const pitchFor = (n: number) => PITCH * spreadFor(n)
+
+/** True for the light field (narrow screens / low-power), where fine detail is dropped. */
+export const isLight = (n: number) => spreadFor(n) > 1.5
 
 /** Snap v to the dot pitch. */
 export const q = (v: number, pitch = PITCH) => Math.round(v / pitch) * pitch

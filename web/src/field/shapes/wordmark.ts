@@ -1,4 +1,4 @@
-import { finish, pitchFor, PITCH, put, type Shape } from './util'
+import { finish, isLight, put, spreadFor, type Shape } from './util'
 
 export type Sampler = (lines: string[]) => [number, number][]
 
@@ -44,14 +44,15 @@ export function canvasSampler(fontFamily: string, width = 2400): Sampler {
 
 /** Intro: the giant wordmark as a crisp hex halftone of dots, centred and fitted to 14.4 × 8 world units. */
 export function wordmarkShape(n: number, lines: string[], fontFamily: string, sampler?: Sampler): Shape {
-  const pts = (sampler ?? canvasSampler(fontFamily))(lines)
+  let pts = (sampler ?? canvasSampler(fontFamily))(lines)
   const s = new Float32Array(n * 3)
   if (pts.length === 0) return s
-  // Keep only pixels on a hex lattice; every other point stacks onto those dots.
-  const hex = 2 * Math.round((HEX * pitchFor(n)) / PITCH / 2) // even, so the odd-row offset is whole
-  const row = Math.round(hex * 0.866)
-  const sites = pts.filter(([x, y]) => y % row === 0 && (x + ((y / row) % 2) * (hex / 2)) % hex === 0)
-  const dots = sites.length ? sites : pts
+  // Light (narrow-screen) field: drop the subline. At ~12 CSS px tall it breaks up into noise as dots, and the
+  // page's real <h1> carries the text anyway. The main line then fills the width.
+  if (isLight(n)) {
+    const start = sublineStart(pts)
+    if (start < Infinity) pts = pts.filter(([, y]) => y < start)
+  }
   let [minX, maxX, minY, maxY] = [Infinity, -Infinity, Infinity, -Infinity]
   for (const [x, y] of pts) {
     if (x < minX) minX = x
@@ -59,6 +60,12 @@ export function wordmarkShape(n: number, lines: string[], fontFamily: string, sa
     if (y < minY) minY = y
     if (y > maxY) maxY = y
   }
+  // Keep only pixels on a hex lattice; every other point stacks onto those dots. The halftone spreads with the
+  // light field (a little more than other shapes, since hero dots are larger).
+  const hex = 2 * Math.round((HEX * spreadFor(n) ** 1.2) / 2) // even, so the odd-row offset is whole
+  const row = Math.round(hex * 0.866)
+  const sites = pts.filter(([x, y]) => y % row === 0 && (x + ((y / row) % 2) * (hex / 2)) % hex === 0)
+  const dots = sites.length ? sites : pts
   const scale = Math.min(14.4 / (maxX - minX + 1), 8 / (maxY - minY + 1))
   const [cx, cy] = [(minX + maxX + 1) / 2, (minY + maxY + 1) / 2]
   const m = Math.min(n, dots.length)
@@ -67,4 +74,25 @@ export function wordmarkShape(n: number, lines: string[], fontFamily: string, sa
     put(s, i, (x + 0.5 - cx) * scale, -(y + 0.5 - cy) * scale, 0)
   }
   return finish(s, m)
+}
+
+/** First source row below the widest run of empty rows (the gap between wordmark and subline); Infinity if none. */
+function sublineStart(pts: [number, number][]): number {
+  let [minY, maxY] = [Infinity, -Infinity]
+  for (const [, y] of pts) {
+    if (y < minY) minY = y
+    if (y > maxY) maxY = y
+  }
+  const filled = new Uint8Array(maxY - minY + 1)
+  for (const [, y] of pts) filled[y - minY] = 1
+  let best = 0
+  let split = Infinity
+  for (let y = 0, run = 0; y < filled.length; y++) {
+    run = filled[y] ? 0 : run + 1
+    if (run > best && y + 1 < filled.length && filled[y + 1]) {
+      best = run
+      split = minY + y + 1
+    }
+  }
+  return split
 }

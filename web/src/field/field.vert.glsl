@@ -1,21 +1,28 @@
-// Field morph. position = (texel u, texel v, per-point random stagger).
+// Field morph. position.xy = this point's texel in the shape textures.
 uniform sampler2D uFrom;
 uniform sampler2D uTo;
 uniform float uMix;
 uniform float uTime;
+uniform float uMotion;      // 1 normally, 0 for reduced motion / stills: no curl, no drift
 uniform vec3 uCursor;       // xy: cursor on the z=0 plane (group space); z: disturbance strength 0..1
 uniform float uCursorRadius;
 uniform vec3 uInk;
 uniform vec3 uAccent;
 uniform float uPixelRatio;
-uniform float uDotScale;    // < 1 when the group is shrunk for narrow screens, so dots stay apart
-uniform vec3 uHits[8];
-uniform float uHitScores[8];
+uniform float uDotScale;    // < 1 when the group is shrunk for narrow screens
+uniform vec2 uEmphasis;     // x: from-shape, y: to-shape; 1 = hero shape (brighter, larger dots)
 
 varying vec4 vColor;
 varying float vSize;
 
 const float PI = 3.14159265;
+// Sweeping front: a point's morph starts at FRONT * (its x across the box) plus a little jitter and lasts
+// SPAN of uMix, so at any blend only a narrow band is in flight; the rest sits crisp at source or target.
+// The jitter is hashed from the source dot, so a stack of points leaves together and travels as one crisp dot
+// (it only splits where its points head for different target dots) instead of smearing into haze.
+const float FRONT = 0.8;
+const float JITTER = 0.06;
+const float SPAN = 1.0 - FRONT - JITTER;
 
 // Divergence-free swirl: curl of an analytic sine potential (two octaves). One evaluation per vertex.
 vec3 curl(vec3 p) {
@@ -28,23 +35,32 @@ vec3 curl(vec3 p) {
   return g1 + g2;
 }
 
-// Look (tint / alpha / size) is hashed from the target position, so points stacked on one dot agree.
+// Look (tint / alpha / size) is hashed from a position, so points stacked on one dot agree.
+// pcg3d integer hash of the position snapped to 1/256 world units. Float hashes (sin-dot, Hoskins) formed
+// visible worm patterns on the regular dot lattices; this one doesn't.
 float hash(vec3 p) {
-  return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+  uvec3 v = uvec3(ivec3(floor(p * 256.0 + 0.5)) + 65536);
+  v = v * 1664525u + 1013904223u;
+  v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y;
+  v ^= v >> 16u;
+  v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y;
+  return float(v.x >> 8u) / 16777216.0;
 }
 
 void main() {
   vec2 uv = position.xy;
   vec3 a = texture2D(uFrom, uv).xyz;
   vec3 b = texture2D(uTo, uv).xyz;
+  float ha = hash(a);
+  float hb = hash(b);
 
-  // Per-point stagger: each point starts within the first 25% of the morph, so the change ripples through.
-  float delay = position.z * 0.25;
-  float m = smoothstep(0.0, 1.0, clamp((uMix - delay) / 0.75, 0.0, 1.0));
+  float key = clamp(((a.x + b.x) * 0.5 + 8.0) / 16.0, 0.0, 1.0);
+  float delay = key * FRONT + fract(ha * 3.17) * JITTER;
+  float m = smoothstep(0.0, 1.0, clamp((uMix - delay) / SPAN, 0.0, 1.0));
   vec3 p = mix(a, b, m);
 
-  // In-flight swirl peaks mid-morph; a tiny drift (≤ 0.02) keeps resting shapes alive.
-  float swirl = sin(PI * m) * 0.45 + 0.007; // |curl| ≤ ~2.8, so rest drift ≤ 0.02
+  // Low, coherent swirl only while in flight, so moving dots travel in streams; ≤ 0.02 drift at rest.
+  float swirl = (sin(PI * m) * 0.16 + 0.007) * uMotion; // |curl| ≤ ~2.8
   p += curl(p * 0.32 + vec3(0.0, 0.0, uTime * 0.04)) * swirl;
 
   // Cursor repulsion on the xy plane with smooth falloff.
@@ -55,20 +71,17 @@ void main() {
   p.xy += d / dist * f * 0.55;
   p.z += f * 0.35;
 
-  // Search hits (Task 7): points near a hit position brighten toward the accent and grow.
-  float hit = 0.0;
-  for (int i = 0; i < 8; i++) {
-    hit = max(hit, uHitScores[i] * (1.0 - smoothstep(0.0, 0.3, distance(b, uHits[i]))));
-  }
-
-  float h = hash(m < 0.5 ? a : b);
-  float tint = step(0.88, h);                           // ~12% of dots carry the chapter accent
-  float lean = clamp(max(tint, f * 2.5) + hit, 0.0, 1.0);
-  float alpha = mix(0.55, 0.85, fract(h * 7.31));
-  vColor = vec4(mix(uInk, uAccent, lean), min(1.0, alpha + hit * 0.3));
+  // Crossfade the source and target looks so nothing pops mid-flight; the tinted share stays ~12% throughout.
+  float tint = mix(step(0.88, ha), step(0.88, hb), m);
+  float emph = mix(uEmphasis.x, uEmphasis.y, m);
+  float alpha = mix(mix(0.55, 0.85, fract(ha * 7.31)), mix(0.55, 0.85, fract(hb * 7.31)), m);
+  float size = mix(mix(1.4, 2.2, fract(ha * 13.7)), mix(1.4, 2.2, fract(hb * 13.7)), m);
+  alpha = mix(alpha, 0.88, emph);
+  size = mix(size, 2.0 + 0.2 * fract((m < 0.5 ? ha : hb) * 13.7), emph);
+  vColor = vec4(mix(uInk, uAccent, clamp(max(tint, f * 2.5), 0.0, 1.0)), alpha);
 
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
   gl_Position = projectionMatrix * mv;
-  vSize = mix(1.4, 2.2, fract(h * 13.7)) * (1.0 + hit * 0.8) * uDotScale * uPixelRatio;
+  vSize = clamp(size * uDotScale, 1.4, 2.2) * uPixelRatio; // never below 1.4 or above 2.2 CSS px
   gl_PointSize = vSize + 1.0; // +1px of room for the edge anti-aliasing
 }

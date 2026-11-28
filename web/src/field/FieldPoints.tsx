@@ -29,37 +29,57 @@ function toTexture(shape: Shape, count: number, side: number): THREE.DataTexture
   return tex
 }
 
+export type FieldTextures = { map: Map<string, THREE.DataTexture>; fallback: THREE.DataTexture | null }
+
+/** One texture per shape. Shapes built for a different count still load (wrapped) but are reported in DEV. */
+export function buildTextures(shapes: Shapes, count: number): FieldTextures {
+  const side = Math.ceil(Math.sqrt(count))
+  const map = new Map<string, THREE.DataTexture>()
+  for (const [id, s] of Object.entries(shapes)) {
+    if (import.meta.env.DEV && s.length !== count * 3)
+      console.error(`[field] shape "${id}" has length ${s.length}, expected ${count * 3} (count ${count})`)
+    map.set(id, toTexture(s, count, side))
+  }
+  return { map, fallback: map.values().next().value ?? null }
+}
+
 /** Frame-rate independent exponential approach (critically damped feel without state). */
 const damp = (cur: number, target: number, rate: number, dt: number) => cur + (target - cur) * (1 - Math.exp(-rate * dt))
 
-type Props = { count: number; shapes: Shapes; blend: () => FieldBlend }
+function reportMissing(t: FieldTextures, id: string, seen: Set<string>): void {
+  if (t.map.has(id) || seen.has(id)) return
+  seen.add(id)
+  console.error(`[field] no shape for "${id}"; showing "${t.map.keys().next().value}" instead`)
+}
 
-export function FieldPoints({ count, shapes, blend }: Props) {
+type Props = {
+  count: number
+  shapes: Shapes
+  blend: () => FieldBlend
+  /** Reduced motion / still frame: snap the morph, no curl, drift, parallax or cursor push. */
+  still: boolean
+  /** Shape keys drawn as the hero (brighter, larger dots). */
+  emphasis: string[]
+}
+
+export function FieldPoints({ count, shapes, blend, still, emphasis }: Props) {
   const cursor = useCursor()
   const { camera } = useThree()
   const group = useRef<THREE.Group>(null)
 
   const geometry = useMemo(() => {
     const side = Math.ceil(Math.sqrt(count))
-    const pos = new Float32Array(count * 3)
-    let seed = 0x9e3779b9
-    const r = () => ((seed = (Math.imul(seed ^ (seed >>> 15), 0x2c1b3c6d) + 0x6d2b79f5) >>> 0) / 4294967296)
+    const pos = new Float32Array(count * 3) // xy = texel centre; z unused
     for (let i = 0; i < count; i++) {
       pos[i * 3] = ((i % side) + 0.5) / side
       pos[i * 3 + 1] = (Math.floor(i / side) + 0.5) / side
-      pos[i * 3 + 2] = r() // morph stagger
     }
     const g = new THREE.BufferGeometry()
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3))
     return g
   }, [count])
 
-  const textures = useMemo(() => {
-    const side = Math.ceil(Math.sqrt(count))
-    const out = new Map<string, THREE.DataTexture>()
-    for (const [id, s] of Object.entries(shapes)) out.set(id, toTexture(s, count, side))
-    return out
-  }, [shapes, count])
+  const textures = useMemo(() => buildTextures(shapes, count), [shapes, count])
 
   const material = useMemo(
     () =>
@@ -77,44 +97,53 @@ export function FieldPoints({ count, shapes, blend }: Props) {
           uTo: { value: null },
           uMix: { value: 0 },
           uTime: { value: 0 },
+          uMotion: { value: 1 },
           uCursor: { value: new THREE.Vector3(0, 0, 0) },
           uCursorRadius: { value: 1.2 },
           uInk: { value: new THREE.Vector3(...ink) },
           uAccent: { value: new THREE.Vector3(...palette.intro) },
           uPixelRatio: { value: 1 },
           uDotScale: { value: 1 },
-          uHits: { value: Array.from({ length: 8 }, () => new THREE.Vector3()) },
-          uHitScores: { value: new Array(8).fill(0) },
+          uEmphasis: { value: new THREE.Vector2(0, 0) },
         },
       }),
     [],
   )
 
   useEffect(() => () => geometry.dispose(), [geometry])
-  useEffect(() => () => textures.forEach((t) => t.dispose()), [textures])
+  useEffect(() => () => textures.map.forEach((t) => t.dispose()), [textures])
   useEffect(() => () => material.dispose(), [material])
 
   const ndc = useMemo(() => new THREE.Vector3(), [])
   const tilt = useRef({ x: 0, y: 0 })
+  const missing = useRef(new Set<string>())
 
   useFrame((state, dt) => {
+    if (!textures.fallback) return
     dt = Math.min(dt, 0.1)
     const u = material.uniforms
     const b = blend()
-    const fallback = textures.values().next().value ?? null
-    u.uFrom.value = textures.get(b.from) ?? fallback
-    u.uTo.value = textures.get(b.to) ?? fallback
-    u.uMix.value = b.mix
-    u.uTime.value = state.clock.elapsedTime
+    if (import.meta.env.DEV) {
+      reportMissing(textures, b.from, missing.current)
+      reportMissing(textures, b.to, missing.current)
+    }
+    u.uFrom.value = textures.map.get(b.from) ?? textures.fallback
+    u.uTo.value = textures.map.get(b.to) ?? textures.fallback
+    u.uMix.value = still ? (b.mix < 0.5 ? 0 : 1) : b.mix
+    u.uMotion.value = still ? 0 : 1
+    u.uTime.value = still ? 0 : state.clock.elapsedTime
     u.uPixelRatio.value = state.viewport.dpr
+    ;(u.uEmphasis.value as THREE.Vector2).set(+emphasis.includes(b.from), +emphasis.includes(b.to))
 
     const acc = u.uAccent.value as THREE.Vector3
-    acc.set(damp(acc.x, b.accent[0], 6, dt), damp(acc.y, b.accent[1], 6, dt), damp(acc.z, b.accent[2], 6, dt))
+    if (still) acc.set(...b.accent)
+    else acc.set(damp(acc.x, b.accent[0], 6, dt), damp(acc.y, b.accent[1], 6, dt), damp(acc.z, b.accent[2], 6, dt))
 
-    // Camera: fixed distance, ≤ 1.5° parallax toward the pointer.
+    // Camera: fixed distance, ≤ 1.5° parallax toward the pointer (none when still).
     const cam = camera as THREE.PerspectiveCamera
-    tilt.current.x = damp(tilt.current.x, cursor.inside ? cursor.x * MAX_TILT : 0, 2.5, dt)
-    tilt.current.y = damp(tilt.current.y, cursor.inside ? cursor.y * MAX_TILT * 0.66 : 0, 2.5, dt)
+    const follow = cursor.inside && !still
+    tilt.current.x = still ? 0 : damp(tilt.current.x, follow ? cursor.x * MAX_TILT : 0, 2.5, dt)
+    tilt.current.y = still ? 0 : damp(tilt.current.y, follow ? cursor.y * MAX_TILT * 0.66 : 0, 2.5, dt)
     cam.position.set(Math.sin(tilt.current.x) * CAM_Z, Math.sin(tilt.current.y) * CAM_Z, 0)
     cam.position.z = Math.sqrt(Math.max(0, CAM_Z * CAM_Z - cam.position.x ** 2 - cam.position.y ** 2))
     cam.lookAt(0, 0, 0)
@@ -133,10 +162,11 @@ export function FieldPoints({ count, shapes, blend }: Props) {
     const cu = u.uCursor.value as THREE.Vector3
     const tx = (cam.position.x + ndc.x * t) / scale
     const ty = (cam.position.y + ndc.y * t) / scale
-    const target = cursor.inside ? Math.min(1, cursor.speed / 2.5) : 0
-    cu.set(damp(cu.x, tx, 14, dt), damp(cu.y, ty, 14, dt), damp(cu.z, target, target > cu.z ? 10 : 2.2, dt))
+    const target = follow ? Math.min(1, cursor.speed / 2.5) : 0
+    cu.set(damp(cu.x, tx, 14, dt), damp(cu.y, ty, 14, dt), still ? 0 : damp(cu.z, target, target > cu.z ? 10 : 2.2, dt))
   })
 
+  if (!textures.fallback) return null
   return (
     <group ref={group}>
       <points geometry={geometry} material={material} frustumCulled={false} />

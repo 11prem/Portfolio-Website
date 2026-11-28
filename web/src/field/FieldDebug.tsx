@@ -62,6 +62,7 @@ function buildTestSet(n: number): Shapes {
   }
 }
 
+const EMPHASIS = ['wordmark']
 const NAMES = ['noise', 'wordmark', 'graph', 'waveform', 'cloud', 'screen', 'lattice', 'horizon', 'grid']
 const CHAPTERS = Object.keys(palette) as ChapterId[]
 
@@ -75,6 +76,7 @@ export default function FieldDebug() {
   const [to, setTo] = useState(params.get('to') ?? 'wordmark')
   const [mix, setMix] = useState(Number(params.get('mix') ?? 0))
   const [accent, setAccent] = useState<ChapterId>((params.get('accent') as ChapterId) ?? 'agents')
+  const still = params.has('still') ? params.get('still') !== '0' : undefined // else follows reduced motion
 
   useEffect(() => {
     document.fonts.load(`800 100px "${FONT}"`).finally(() => setFontsReady(true))
@@ -99,6 +101,8 @@ export default function FieldDebug() {
         count={count}
         shapes={shapes}
         blend={() => state.current}
+        still={still}
+        emphasis={EMPHASIS}
         onDegrade={(n) => {
           console.info(`[field] degrade -> ${n}`)
           setCount(n)

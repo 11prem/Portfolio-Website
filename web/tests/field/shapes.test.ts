@@ -78,7 +78,11 @@ describe('cloudShape', () => {
     const half = [6.5, 3.8, 2.5]
     const scale = Math.min(...[0, 1, 2].map((k) => half[k] / ((hi[k] - lo[k]) / 2)))
     ANCHORS.slice(0, 3).forEach((a, i) => {
-      for (let k = 0; k < 3; k++) expect(s[i * 3 + k]).toBeCloseTo((a[k] - (lo[k] + hi[k]) / 2) * scale, 5)
+      for (let k = 0; k < 3; k++) {
+        // Float32 storage: compare against the same value rounded to f32, absolute tolerance 1e-6
+        const want = Math.fround((a[k] - (lo[k] + hi[k]) / 2) * scale)
+        expect(Math.abs(s[i * 3 + k] - want)).toBeLessThanOrEqual(1e-6)
+      }
     })
   })
 })
@@ -106,6 +110,22 @@ describe('wordmarkShape', () => {
     // block area 40000 vs bar 9000 -> ~82% of points belong to the upper block
     expect(above).toBeGreaterThan(0.76)
     expect(above).toBeLessThan(0.88)
+  })
+
+  it('drops the subline on the light (narrow-screen) field, where small dotted type breaks up', () => {
+    const span = (n: number) => {
+      const s = wordmarkShape(n, ['PREM B', 'AI ENGINEER'], 'Host Grotesk Variable', fakeSampler)
+      let [x0, x1, y0, y1] = [Infinity, -Infinity, Infinity, -Infinity]
+      for (let i = 0; i < n; i++) {
+        x0 = Math.min(x0, s[i * 3])
+        x1 = Math.max(x1, s[i * 3])
+        y0 = Math.min(y0, s[i * 3 + 1])
+        y1 = Math.max(y1, s[i * 3 + 1])
+      }
+      return (y1 - y0) / (x1 - x0)
+    }
+    expect(span(250_000)).toBeGreaterThan(0.35) // block + subline: 160 / 400 source rows
+    expect(span(60_000)).toBeLessThan(0.3) // block only: 100 / 400
   })
 
   it('is deterministic', () => {
