@@ -136,6 +136,12 @@ export const content: Content = {
         { label: 'Source on GitHub', href: 'https://github.com/11prem/UOMi' },
         { label: 'Download the APK', href: 'https://github.com/11prem/UOMi/releases' },
       ],
+      video: {
+        webm: '/video/uomi.webm',
+        mp4: '/video/uomi.mp4',
+        poster: '/video/uomi.jpg',
+        label: 'UOMi demo — sign in, add an expense, settle up',
+      },
     },
     {
       id: 'migration',

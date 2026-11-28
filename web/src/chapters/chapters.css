@@ -605,3 +605,45 @@ main[data-field='off'] .intro__role {
     opacity: 0;
   }
 }
+
+/* ---------- screen recording (UOMi) ---------- */
+
+/* In the flow of a card that is not pinned (short or landscape screens): above the text, a phone-width plane. */
+.screen-slot {
+  grid-column: 1 / -1;
+  width: min(100%, 12rem);
+  margin-bottom: var(--s-6);
+}
+.card__body {
+  position: relative; /* the text paints over the screen plane, never under it */
+  z-index: 1;
+}
+
+/*
+ * Pinned cards: the plane takes the place of the field's screen shape (chapterShapes: a 9:19.5 screen of 8.2 units
+ * wide-layout / 6.8 portrait, -4.2 units off centre on desktop). 1 world unit = ppu px, as in layoutFor.
+ */
+@media (min-width: 1024px) and (min-height: 600px) {
+  .screen-slot {
+    --ppu: min(5.625%, 10svh); /* min(0.9 * width / 16, height / 10); % is the card's width, as the canvas's is the page's */
+    position: absolute;
+    grid-column: auto; /* a grid area would become the containing block, without the card's padding */
+    top: 50svh;
+    left: calc(50% - 4.2 * var(--ppu));
+    width: calc(8.2 * var(--ppu) * 9 / 19.5);
+    margin: 0;
+    translate: -50% -50%;
+  }
+}
+@media (max-width: 1023px) and (min-height: 560px) {
+  .screen-slot {
+    --ppu: min(10%, 10svh); /* min(0.9 * width / 9, height / 10) */
+    position: absolute;
+    grid-column: auto;
+    top: calc(25svh + 32px); /* the lifted shape's centre: (height / 4 - nav / 2) above the middle */
+    left: 50%;
+    width: calc(6.8 * var(--ppu) * 9 / 19.5);
+    margin: 0;
+    translate: -50% -50%;
+  }
+}

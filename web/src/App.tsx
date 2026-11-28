@@ -16,6 +16,7 @@ import MicDemo from './mic/MicDemo'
 import { usePanelRoute } from './panel/usePanelRoute'
 import { lockScroll } from './scroll/useSmoothScroll'
 import { useProgress } from './state/progress'
+import { ReelLoop } from './video/Reel'
 
 // Dev-only field review page; the DEV guard lets production builds drop the import entirely.
 const FieldDebug =
@@ -76,6 +77,7 @@ function Site() {
         <ProjectChapter id="migration" bias="left" onOpen={open} />
         <Earlier onOpen={open} />
         <About />
+        <ReelLoop />
         <Contact />
       </main>
       <ProjectPanel id={openId} onClose={close} />

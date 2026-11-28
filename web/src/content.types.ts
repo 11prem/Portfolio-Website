@@ -2,6 +2,9 @@ export type ProjectId = 'agents' | 'meetassist' | 'resolve' | 'uomi' | 'migratio
 
 type YearMonth = `${number}-${number}`
 
+/** A looping clip in both formats (webm first, mp4 as the fallback) with its still and a description. */
+export type VideoAsset = { webm: string; mp4: string; poster: string; label: string }
+
 export type Project = {
   id: ProjectId
   title: string
@@ -11,7 +14,7 @@ export type Project = {
   built: string[]
   stack: string[]
   links?: { label: string; href: string }[]
-  video?: { webm: string; mp4: string; poster: string; label: string }
+  video?: VideoAsset
   images?: { src: string; alt: string }[]
   nda?: boolean
 }
@@ -41,6 +44,8 @@ export type Content = {
     resume: '/resume/Prem_B_Resume.pdf'
     bio: string[]
   }
+  /** The showreel. Unset until it exists: the intro's Play reel and the full-bleed loop before Contact render only when it is set. */
+  reel?: VideoAsset
   roles: Role[]
   projects: Project[]
   publication: { title: string; venue: string; date: string; summary: string }

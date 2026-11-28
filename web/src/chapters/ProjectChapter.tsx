@@ -2,6 +2,7 @@ import { Fragment, type ReactNode } from 'react'
 import type { ProjectId } from '../content.types'
 import Reveal from '../motion/Reveal'
 import type { ChapterId } from '../state/progress'
+import VideoScreen from '../video/VideoScreen'
 import { Chapter, Kicker, OpenProject, project, titleId } from './Chapter'
 
 type Props = {
@@ -14,10 +15,15 @@ type Props = {
 
 /** One project as a title card over its field shape: kicker, title, one line, stack, and the door to the panel. */
 export default function ProjectChapter({ id, bias, onOpen, slot }: Props) {
-  const { title, kicker, summary, stack } = project(id)
+  const { title, kicker, summary, stack, video } = project(id)
   return (
     <Chapter id={id} bias={bias} className="chapter--card">
       <div className="card">
+        {video && (
+          <div className="screen-slot">
+            <VideoScreen src={video} poster={video.poster} label={video.label} />
+          </div>
+        )}
         <div className="card__body">
           <Kicker id={id}>{kicker}</Kicker>
           <h2 id={titleId(id)} className="display">

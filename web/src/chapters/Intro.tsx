@@ -1,5 +1,6 @@
 import { content } from '../content'
 import Reveal from '../motion/Reveal'
+import { PlayReel } from '../video/Reel'
 import { Chapter, titleId } from './Chapter'
 
 export const monthYear = (ym: string) =>
@@ -20,6 +21,7 @@ export default function Intro() {
         <Reveal as="p" className="intro__line">
           {positioning}
         </Reveal>
+        <PlayReel />
       </div>
       <p className="meta intro__meta">
         <span>

@@ -1,10 +1,11 @@
 import { AnimatePresence, motion, type Transition } from 'motion/react'
-import { useEffect, useEffectEvent, useRef, useState, type SyntheticEvent } from 'react'
+import { useRef, useState, type SyntheticEvent } from 'react'
 import { content } from '../content'
 import type { Project, ProjectId } from '../content.types'
 import { usePrefersReducedMotion } from '../field/usePrefersReducedMotion'
-import { lockScroll } from '../scroll/useSmoothScroll'
 import type { ChapterId } from '../state/progress'
+import LoopVideo from '../video/LoopVideo'
+import { useDialog } from './useDialog'
 import './ProjectPanel.css'
 
 /** Which chapter's accent a project's panel wears. */
@@ -18,7 +19,6 @@ export const CHAPTER_OF: Record<ProjectId, ChapterId> = {
   robotarm: 'earlier',
 }
 
-const FOCUSABLE = 'a[href], button:not([disabled]), video[controls], [tabindex]:not([tabindex="-1"])'
 const EASE = [0.16, 1, 0.3, 1] as const
 const hide = (e: SyntheticEvent<HTMLImageElement>) => {
   e.currentTarget.hidden = true // missing still or screenshot: show nothing rather than a broken image
@@ -35,27 +35,8 @@ function Sheet({ project, onClose }: { project: Project; onClose: () => void }) 
   const ref = useRef<HTMLDivElement>(null)
   const reduced = usePrefersReducedMotion()
   const [wide] = useState(() => window.matchMedia('(min-width: 768px)').matches)
-  const close = useEffectEvent(onClose)
 
-  useEffect(() => lockScroll(), [])
-  useEffect(() => ref.current?.focus({ preventScroll: true }), [])
-
-  // Escape closes; Tab and Shift+Tab wrap inside the sheet, wherever focus currently is.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') return close()
-      if (e.key !== 'Tab' || !ref.current) return
-      const items = [...ref.current.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((el) => !el.hidden)
-      if (!items.length) return
-      const i = items.indexOf(document.activeElement as HTMLElement)
-      const next = e.shiftKey ? (i <= 0 ? items.length - 1 : -1) : i === -1 || i === items.length - 1 ? 0 : -1
-      if (next < 0) return
-      e.preventDefault()
-      items[next].focus()
-    }
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [])
+  useDialog(ref, onClose)
 
   const t: Transition = reduced ? { duration: 0.12 } : { duration: 0.6, ease: EASE }
   const away = reduced ? { opacity: 0 } : wide ? { x: '100%' } : { y: '100%' }
@@ -104,10 +85,7 @@ function Sheet({ project, onClose }: { project: Project; onClose: () => void }) 
         ) : (
           <>
             {project.video && (
-              <video className="panel__media" controls muted playsInline loop preload="none" poster={project.video.poster} aria-label={project.video.label}>
-                <source src={project.video.webm} type="video/webm" />
-                <source src={project.video.mp4} type="video/mp4" />
-              </video>
+              <LoopVideo className="panel__media panel__video" controls sources={project.video} poster={project.video.poster} label={project.video.label} />
             )}
             {project.images?.map((img) => (
               <img key={img.src} className="panel__media" src={img.src} alt={img.alt} loading="lazy" onError={hide} />
