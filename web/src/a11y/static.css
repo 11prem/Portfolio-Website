@@ -17,3 +17,9 @@
 .static__img[data-on] {
   opacity: 1;
 }
+/* Portrait stills are 9:16; phones are narrower, so contain keeps the wordmark whole (ground colour fills the rest). */
+@media (orientation: portrait) {
+  .static__img {
+    object-fit: contain;
+  }
+}
