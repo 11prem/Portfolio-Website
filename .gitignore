@@ -95,3 +95,6 @@ reel/out
 # Capture tooling (capture/)
 capture/node_modules
 capture/out
+
+# Raw personal photos: never commit
+frontend/public/my images/
