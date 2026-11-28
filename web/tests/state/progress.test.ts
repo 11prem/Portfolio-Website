@@ -95,9 +95,10 @@ describe('blendAt', () => {
 })
 
 describe('progress store', () => {
-  afterEach(() => {
+  afterEach(async () => {
     setScrollY(0)
     setBounds([])
+    await frame() // drain any pending notification so it can't leak into the next test
   })
 
   it('getProgress reads the current scroll and subscribers are notified once per frame', async () => {
@@ -121,11 +122,24 @@ describe('progress store', () => {
 
   it('useProgress re-renders with the blend after scroll', async () => {
     setBounds(bounds)
-    const { result } = renderHook(() => useProgress())
+    const { result, unmount } = renderHook(() => useProgress())
     expect(result.current.active).toBe('intro')
     setScrollY(agents.start)
     window.dispatchEvent(new Event('scroll'))
     await act(frame)
     expect(result.current).toEqual({ from: 'agents', to: 'agents', mix: 0, active: 'agents' })
+    unmount()
+  })
+
+  it('a getProgress() read before the scroll event does not swallow the notification', async () => {
+    setBounds(bounds)
+    const fn = vi.fn()
+    const off = subscribe(fn)
+    setScrollY(agents.start)
+    getProgress() // e.g. the WebGL loop reads between the scroll and its event
+    window.dispatchEvent(new Event('scroll'))
+    await frame()
+    expect(fn).toHaveBeenCalledTimes(1)
+    off()
   })
 })

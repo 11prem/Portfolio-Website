@@ -40,6 +40,7 @@ export function blendAt(bounds: ChapterBounds, scrollY: number, viewportH: numbe
 
 let bounds: ChapterBounds = []
 let snap: Blend = solo('intro')
+let notified = snap // last snapshot subscribers were told about; getProgress() may move `snap` ahead of it
 const subs = new Set<() => void>()
 let raf = 0
 
@@ -51,11 +52,11 @@ function refresh(): void {
 
 // One notification per frame however many scroll events fire; the snapshot itself is never stale.
 function onChange(): void {
-  const before = snap
   refresh()
-  if (snap === before || raf) return
+  if (snap === notified || raf) return
   raf = requestAnimationFrame(() => {
     raf = 0
+    notified = snap
     subs.forEach((fn) => fn())
   })
 }

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react'
+import { useEffect } from 'react'
 import Lenis from 'lenis'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
@@ -9,31 +9,41 @@ gsap.registerPlugin(ScrollTrigger)
 const shouldScrollNatively = () =>
   typeof ResizeObserver === 'undefined' || window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-/** Lenis smooth scroll driven by the GSAP ticker; native scrolling under reduced motion. */
+// One Lenis + one ticker callback for the whole app, ref-counted across hook users.
+let users = 0
+let lenis: Lenis | null = null
+let tick: ((time: number) => void) | null = null
+
+function acquire(): void {
+  if (users++ > 0 || shouldScrollNatively()) return
+  const l = new Lenis({ lerp: 0.1 })
+  const t = (time: number) => l.raf(time * 1000)
+  l.on('scroll', ScrollTrigger.update)
+  gsap.ticker.add(t)
+  gsap.ticker.lagSmoothing(0) // Lenis owns the clock; GSAP's lag smoothing would make scroll stutter
+  lenis = l
+  tick = t
+}
+
+function release(): void {
+  if (--users > 0 || !lenis || !tick) return
+  gsap.ticker.remove(tick)
+  gsap.ticker.lagSmoothing(500, 33) // gsap defaults
+  lenis.destroy()
+  lenis = tick = null
+}
+
+function scrollTo(target: string | number): void {
+  if (lenis) return void lenis.scrollTo(target)
+  if (typeof target === 'number') window.scrollTo({ top: target, behavior: 'auto' })
+  else document.querySelector(target)?.scrollIntoView({ behavior: 'auto' })
+}
+
+/** Shared Lenis smooth scroll driven by the GSAP ticker; native scrolling under reduced motion. */
 export function useSmoothScroll(): { scrollTo(target: string | number): void } {
-  const lenisRef = useRef<Lenis | null>(null)
-
   useEffect(() => {
-    if (shouldScrollNatively()) return
-    const lenis = new Lenis({ lerp: 0.1 })
-    const tick = (time: number) => lenis.raf(time * 1000)
-    lenis.on('scroll', ScrollTrigger.update)
-    gsap.ticker.add(tick)
-    gsap.ticker.lagSmoothing(0) // Lenis owns the clock; GSAP's lag smoothing would make scroll stutter
-    lenisRef.current = lenis
-    return () => {
-      gsap.ticker.remove(tick)
-      gsap.ticker.lagSmoothing(500, 33) // gsap defaults
-      lenis.destroy()
-      lenisRef.current = null
-    }
+    acquire()
+    return release
   }, [])
-
-  const scrollTo = useCallback((target: string | number) => {
-    if (lenisRef.current) return void lenisRef.current.scrollTo(target)
-    if (typeof target === 'number') window.scrollTo({ top: target, behavior: 'auto' })
-    else document.querySelector(target)?.scrollIntoView({ behavior: 'auto' })
-  }, [])
-
   return { scrollTo }
 }
