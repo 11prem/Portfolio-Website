@@ -13,6 +13,7 @@ const shouldScrollNatively = () =>
 let users = 0
 let lenis: Lenis | null = null
 let tick: ((time: number) => void) | null = null
+let locks = 0 // lockScroll() holders
 
 function acquire(): void {
   if (users++ > 0 || shouldScrollNatively()) return
@@ -23,6 +24,7 @@ function acquire(): void {
   gsap.ticker.lagSmoothing(0) // Lenis owns the clock; GSAP's lag smoothing would make scroll stutter
   lenis = l
   tick = t
+  if (locks > 0) l.stop()
 }
 
 function release(): void {
@@ -33,10 +35,34 @@ function release(): void {
   lenis = tick = null
 }
 
+// A scripted jump skips the browser's own "focus the fragment target", so do it once the scroll has landed.
+const focusTarget = (target: string) => document.querySelector<HTMLElement>(target)?.focus({ preventScroll: true })
+
 function scrollTo(target: string | number): void {
-  if (lenis) return void lenis.scrollTo(target)
-  if (typeof target === 'number') window.scrollTo({ top: target, behavior: 'auto' })
-  else document.querySelector(target)?.scrollIntoView({ behavior: 'auto' })
+  if (lenis) {
+    if (typeof target === 'number') lenis.scrollTo(target)
+    else lenis.scrollTo(target, { onComplete: () => focusTarget(target) })
+    return
+  }
+  if (typeof target === 'number') return void window.scrollTo({ top: target, behavior: 'auto' })
+  document.querySelector(target)?.scrollIntoView({ behavior: 'auto' })
+  focusTarget(target)
+}
+
+/** Freezes page scroll (Lenis and native) until the returned release is called. Ref-counted; release is idempotent. */
+export function lockScroll(): () => void {
+  if (locks++ === 0) {
+    document.documentElement.style.overflow = 'hidden'
+    lenis?.stop()
+  }
+  let released = false
+  return () => {
+    if (released) return
+    released = true
+    if (--locks > 0) return
+    document.documentElement.style.overflow = ''
+    lenis?.start()
+  }
 }
 
 /** Shared Lenis smooth scroll driven by the GSAP ticker; native scrolling under reduced motion. */
