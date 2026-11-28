@@ -52,15 +52,15 @@ export default function MicDemo() {
   useEffect(() => {
     const el = root.current?.closest('[data-chapter]') ?? root.current
     if (!el || typeof IntersectionObserver === 'undefined') return
-    const io = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) stop()
+    const io = new IntersectionObserver((entries) => {
+      if (!entries.at(-1)?.isIntersecting) stop() // the newest entry is the element's current state
     })
     io.observe(el)
     return () => io.disconnect()
   }, [stop])
 
-  const status = { idle: '', asking: copy.asking, live: 'listening', denied: copy.blocked, unsupported: copy.unavailable }[state]
-  const detail = ` · ${speaking ? 'speech' : 'silence'} · ${segments} segment${segments === 1 ? '' : 's'}`
+  const status = { idle: '', asking: copy.asking, live: copy.listening, denied: copy.blocked, unsupported: copy.unavailable }[state]
+  const detail = `${copy.sep}${speaking ? copy.speech : copy.silence}${copy.sep}${segments} ${segments === 1 ? copy.segment : copy.segments}`
 
   return (
     <div className="mic" ref={root}>

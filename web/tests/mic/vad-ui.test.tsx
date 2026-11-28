@@ -7,10 +7,20 @@ import { clearWave, getWave } from '../../src/state/wave'
 
 const { mic: copy } = content
 
+// A stand-in track: stop() is recorded, and end() plays the browser or OS ending the capture.
+const track = () => {
+  const onEnded: (() => void)[] = []
+  return {
+    stop: vi.fn(),
+    addEventListener: (_type: string, fn: () => void) => void onEnded.push(fn),
+    end: () => onEnded.forEach((fn) => fn()),
+  }
+}
+
 // A stand-in microphone: two tracks, and an analyser whose signal is a constant, so its RMS is `amp`.
 const mic = {
   amp: 0,
-  tracks: [] as { stop: ReturnType<typeof vi.fn> }[],
+  tracks: [] as ReturnType<typeof track>[],
   close: vi.fn(),
   gum: vi.fn(),
   contexts: 0,
@@ -23,7 +33,7 @@ const setMediaDevices = (value: unknown) =>
 beforeEach(() => {
   vi.useFakeTimers()
   mic.amp = 0
-  mic.tracks = [{ stop: vi.fn() }, { stop: vi.fn() }]
+  mic.tracks = [track(), track()]
   mic.close = vi.fn().mockResolvedValue(undefined)
   mic.gum = vi.fn().mockResolvedValue({ getTracks: () => mic.tracks })
   mic.contexts = 0
@@ -151,6 +161,25 @@ describe('MicDemo', () => {
     expect(screen.getByRole('button', { name: copy.cta })).toBeVisible()
   })
 
+  it('goes by the newest visibility entry when the observer batches several', async () => {
+    render(<MicDemo />)
+    await press(copy.cta)
+    act(() => mic.io!([{ isIntersecting: false }, { isIntersecting: true }]))
+    expect(trackStops()).toEqual([0, 0])
+    act(() => mic.io!([{ isIntersecting: true }, { isIntersecting: false }]))
+    expect(trackStops()).toEqual([1, 1])
+  })
+
+  it('goes back to the start button when the capture is ended from outside', async () => {
+    render(<MicDemo />)
+    await press(copy.cta)
+    act(() => mic.tracks[1].end())
+    expect(trackStops()).toEqual([1, 1])
+    expect(screen.getByRole('button', { name: copy.cta })).toBeVisible()
+    expect(screen.getByRole('status')).toBeEmptyDOMElement()
+    expect(getWave()).toBeNull()
+  })
+
   it('denied permission falls back to demo: says so, runs a looped signal, and does not throw', async () => {
     mic.gum.mockRejectedValue(new DOMException('Permission denied', 'NotAllowedError'))
     render(<MicDemo />)
@@ -213,6 +242,17 @@ describe('MicDemo', () => {
     expect(getWave()).toBeNull()
   })
 
+  it('stops a microphone that was granted after the component had already unmounted', async () => {
+    let grant!: (s: unknown) => void
+    mic.gum.mockReturnValue(new Promise((r) => (grant = r)))
+    const { unmount } = render(<MicDemo />)
+    await press(copy.cta)
+    unmount() // the visitor ignored the prompt, then left
+    await act(async () => grant({ getTracks: () => mic.tracks }))
+    expect(trackStops()).toEqual([1, 1])
+    expect(mic.contexts).toBe(0)
+  })
+
   it('does not leak the stream when the audio context cannot be made', async () => {
     vi.stubGlobal(
       'AudioContext',
@@ -248,6 +288,32 @@ describe('useMic', () => {
     expect(mic.close).toHaveBeenCalledTimes(1)
     expect(result.current.state).toBe('idle')
     expect(result.current.analyser).toBeNull()
+  })
+
+  it('goes idle and releases everything when a track ends on its own', async () => {
+    const { result } = renderHook(() => useMic())
+    await act(() => result.current.start())
+    act(() => mic.tracks[0].end())
+    expect(trackStops()).toEqual([1, 1])
+    expect(mic.close).toHaveBeenCalledTimes(1)
+    expect(result.current.state).toBe('idle')
+    expect(result.current.analyser).toBeNull()
+  })
+
+  it('goes live without waiting for the audio context to finish resuming', async () => {
+    vi.stubGlobal(
+      'AudioContext',
+      class {
+        createMediaStreamSource = () => ({ connect: (n: unknown) => n })
+        createAnalyser = () => ({ fftSize: 0 })
+        resume = () => new Promise<void>(() => {}) // Safari can leave this pending
+        close = mic.close
+      },
+    )
+    const { result } = renderHook(() => useMic())
+    await act(() => result.current.start())
+    expect(result.current.state).toBe('live')
+    expect(result.current.analyser).not.toBeNull()
   })
 
   it('reports denied for NotAllowedError and keeps no stream', async () => {

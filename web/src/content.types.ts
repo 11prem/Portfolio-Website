@@ -55,6 +55,20 @@ export type Content = {
     contact: { title: string }
   }
   /** The MeetAssist chapter's opt-in microphone demo. */
-  mic: { cta: string; stop: string; asking: string; blocked: string; unavailable: string; caption: string }
+  mic: {
+    cta: string
+    stop: string
+    asking: string
+    listening: string
+    blocked: string
+    unavailable: string
+    /** Between the state, speech/silence and the segment count in the detail line. */
+    sep: string
+    speech: string
+    silence: string
+    segment: string
+    segments: string
+    caption: string
+  }
   passages: Passage[]
 }

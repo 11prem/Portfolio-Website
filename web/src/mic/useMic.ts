@@ -36,12 +36,13 @@ export function useMic() {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
       if (mine !== attempt.current) return stream.getTracks().forEach((t) => t.stop()) // stopped while the prompt was open
       held.current = { stream } // held before anything else can throw, so release() always finds it
+      // The browser or OS ended the capture (device unplugged, permission revoked, indicator closed): reset like stop().
+      stream.getTracks().forEach((t) => t.addEventListener('ended', () => mine === attempt.current && stop()))
       const ctx = (held.current.ctx = new AudioContext())
       const node = ctx.createAnalyser()
       node.fftSize = 2048 // 43 ms at 48 kHz: covers the gap between two 30 Hz reads
       ctx.createMediaStreamSource(stream).connect(node)
-      await ctx.resume().catch(() => {}) // created after an await: some browsers start it suspended
-      if (mine !== attempt.current) return // stop() already released everything
+      void ctx.resume().catch(() => {}) // created after an await: some browsers start it suspended; never awaited, as Safari can leave it pending
       setAnalyser(node)
       setState('live')
     } catch (e) {
@@ -49,7 +50,7 @@ export function useMic() {
       release()
       setState((e as DOMException)?.name === 'NotAllowedError' ? 'denied' : 'unsupported') // no usable mic is the same to the demo
     }
-  }, [release])
+  }, [release, stop])
 
   useEffect(
     () => () => {

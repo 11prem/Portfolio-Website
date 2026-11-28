@@ -68,11 +68,15 @@ for (const [width, height] of [[375, 812], [1440, 900]]) {
 for (const [width, height] of [[375, 812], [1440, 900]]) {
   test(`mic demo: with no microphone it runs its demo signal, stops on request, and nothing overflows at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height })
+    // Headless Chromium asks the host's real audio stack, which answers late (minutes, with parallel workers) or not at all, so the
+    // microphone is stubbed as absent: the outcome no longer depends on the machine running the test.
+    await page.addInitScript(() => {
+      navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('no microphone', 'NotFoundError'))
+    })
     await page.goto('/')
     await expect(page.getByRole('progressbar', { name: 'Loading' })).toHaveCount(0)
     const go = page.getByRole('button', { name: 'Try it — nothing leaves your browser' })
     await go.scrollIntoViewIfNeeded()
-    // Playwright's headless browser has no microphone to offer, so getUserMedia rejects and the demo falls back to its own signal.
     await go.click()
     await expect(page.locator('#meetassist [role=status]')).toContainText('showing a demo signal')
     await expect(page.locator('#meetassist .mic__state')).toContainText(/(speech|silence) · \d+ segments?/)

@@ -4,11 +4,21 @@ import { content } from '../../src/content'
 import { buildChapterShapes, waveLayout } from '../../src/field/chapterShapes'
 import { stepWave } from '../../src/field/liveWave'
 import { writeWave } from '../../src/field/shapes/waveform'
-import { clearWave, getWave, pushLevel, WAVE_BARS } from '../../src/state/wave'
+import { clearWave, getWave, getWaveVersion, pushLevel, WAVE_BARS } from '../../src/state/wave'
 
 afterEach(clearWave)
 
 describe('wave store', () => {
+  it('bumps its version on every pushed level, and only then', () => {
+    const v = getWaveVersion()
+    expect(getWaveVersion()).toBe(v)
+    pushLevel(0.1)
+    pushLevel(0.2)
+    expect(getWaveVersion()).toBe(v + 2)
+    clearWave()
+    expect(getWaveVersion()).toBe(v + 2)
+  })
+
   it('has nothing until a level is pushed, then the bars (newest last), and nothing again once cleared', () => {
     expect(getWave()).toBeNull()
     pushLevel(0.25)
@@ -123,8 +133,23 @@ describe('stepWave: the field side of the bridge', () => {
     s = stepWave(s, tex, { ...live, bars }, 0.01, count, layout)
     s = stepWave(s, tex, { ...live, bars }, 0.03, count, layout)
     expect(tex.version).toBe(v)
+    pushLevel(0.5)
     stepWave(s, tex, { ...live, bars }, 0.034, count, layout)
     expect(tex.version).toBe(v + 1)
+  })
+
+  it('skips the write and the upload while no new level has been pushed', () => {
+    const { data, tex } = make()
+    let s = stepWave(null, tex, { ...live, bars }, 0, count, layout)
+    const [v, frame] = [tex.version, data.slice()]
+    data.fill(7) // anything the write would overwrite
+    s = stepWave(s, tex, { ...live, bars }, 1, count, layout)
+    expect(tex.version).toBe(v)
+    expect(data.every((x) => x === 7)).toBe(true)
+    pushLevel(0.5)
+    stepWave(s, tex, { ...live, bars }, 2, count, layout)
+    expect(tex.version).toBe(v + 1)
+    expect(data).toEqual(frame)
   })
 
   it('does nothing in reduced motion', () => {
