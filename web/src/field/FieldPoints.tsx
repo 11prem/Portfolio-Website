@@ -1,0 +1,147 @@
+import { useEffect, useMemo, useRef } from 'react'
+import { useFrame, useThree } from '@react-three/fiber'
+import * as THREE from 'three'
+import type { Shape } from './shapes/util'
+import { ink, palette, type RGB } from './palette'
+import { useCursor } from './useCursor'
+import vert from './field.vert.glsl?raw'
+import frag from './field.frag.glsl?raw'
+
+/** Keyed by chapter id in the film; any key works (the debug page uses shape names). */
+export type Shapes = Record<string, Shape>
+/** What the field shows this frame: blend `from` -> `to` by `mix`, tinted by `accent` (linear RGB). */
+export type FieldBlend = { from: string; to: string; mix: number; accent: RGB }
+
+const BOX_W = 16
+const FOV = 35
+const CAM_Z = 15.86 // at 16:9 the 16-unit box spans 90% of the viewport width
+const MAX_TILT = THREE.MathUtils.degToRad(1.5)
+
+/** Copies a shape into an RGB32F texture of side ceil(sqrt(count)); wraps if the shape has fewer points. */
+function toTexture(shape: Shape, count: number, side: number): THREE.DataTexture {
+  const data = new Float32Array(side * side * 3)
+  const len = shape.length
+  for (let i = 0; i < count * 3; i++) data[i] = len ? shape[i % len] : 0
+  const tex = new THREE.DataTexture(data, side, side, THREE.RGBFormat, THREE.FloatType)
+  tex.internalFormat = 'RGB32F'
+  tex.minFilter = tex.magFilter = THREE.NearestFilter
+  tex.needsUpdate = true
+  return tex
+}
+
+/** Frame-rate independent exponential approach (critically damped feel without state). */
+const damp = (cur: number, target: number, rate: number, dt: number) => cur + (target - cur) * (1 - Math.exp(-rate * dt))
+
+type Props = { count: number; shapes: Shapes; blend: () => FieldBlend }
+
+export function FieldPoints({ count, shapes, blend }: Props) {
+  const cursor = useCursor()
+  const { camera } = useThree()
+  const group = useRef<THREE.Group>(null)
+
+  const geometry = useMemo(() => {
+    const side = Math.ceil(Math.sqrt(count))
+    const pos = new Float32Array(count * 3)
+    let seed = 0x9e3779b9
+    const r = () => ((seed = (Math.imul(seed ^ (seed >>> 15), 0x2c1b3c6d) + 0x6d2b79f5) >>> 0) / 4294967296)
+    for (let i = 0; i < count; i++) {
+      pos[i * 3] = ((i % side) + 0.5) / side
+      pos[i * 3 + 1] = (Math.floor(i / side) + 0.5) / side
+      pos[i * 3 + 2] = r() // morph stagger
+    }
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3))
+    return g
+  }, [count])
+
+  const textures = useMemo(() => {
+    const side = Math.ceil(Math.sqrt(count))
+    const out = new Map<string, THREE.DataTexture>()
+    for (const [id, s] of Object.entries(shapes)) out.set(id, toTexture(s, count, side))
+    return out
+  }, [shapes, count])
+
+  const material = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        vertexShader: vert,
+        fragmentShader: frag,
+        transparent: true,
+        // Strict depth test: points stacked on one dot (identical depth) draw once, so a dot keeps its own
+        // 55–85% alpha instead of compounding to opaque, and early-z skips the hidden copies.
+        depthTest: true,
+        depthWrite: true,
+        depthFunc: THREE.LessDepth,
+        uniforms: {
+          uFrom: { value: null },
+          uTo: { value: null },
+          uMix: { value: 0 },
+          uTime: { value: 0 },
+          uCursor: { value: new THREE.Vector3(0, 0, 0) },
+          uCursorRadius: { value: 1.2 },
+          uInk: { value: new THREE.Vector3(...ink) },
+          uAccent: { value: new THREE.Vector3(...palette.intro) },
+          uPixelRatio: { value: 1 },
+          uDotScale: { value: 1 },
+          uHits: { value: Array.from({ length: 8 }, () => new THREE.Vector3()) },
+          uHitScores: { value: new Array(8).fill(0) },
+        },
+      }),
+    [],
+  )
+
+  useEffect(() => () => geometry.dispose(), [geometry])
+  useEffect(() => () => textures.forEach((t) => t.dispose()), [textures])
+  useEffect(() => () => material.dispose(), [material])
+
+  const ndc = useMemo(() => new THREE.Vector3(), [])
+  const tilt = useRef({ x: 0, y: 0 })
+
+  useFrame((state, dt) => {
+    dt = Math.min(dt, 0.1)
+    const u = material.uniforms
+    const b = blend()
+    const fallback = textures.values().next().value ?? null
+    u.uFrom.value = textures.get(b.from) ?? fallback
+    u.uTo.value = textures.get(b.to) ?? fallback
+    u.uMix.value = b.mix
+    u.uTime.value = state.clock.elapsedTime
+    u.uPixelRatio.value = state.viewport.dpr
+
+    const acc = u.uAccent.value as THREE.Vector3
+    acc.set(damp(acc.x, b.accent[0], 6, dt), damp(acc.y, b.accent[1], 6, dt), damp(acc.z, b.accent[2], 6, dt))
+
+    // Camera: fixed distance, ≤ 1.5° parallax toward the pointer.
+    const cam = camera as THREE.PerspectiveCamera
+    tilt.current.x = damp(tilt.current.x, cursor.inside ? cursor.x * MAX_TILT : 0, 2.5, dt)
+    tilt.current.y = damp(tilt.current.y, cursor.inside ? cursor.y * MAX_TILT * 0.66 : 0, 2.5, dt)
+    cam.position.set(Math.sin(tilt.current.x) * CAM_Z, Math.sin(tilt.current.y) * CAM_Z, 0)
+    cam.position.z = Math.sqrt(Math.max(0, CAM_Z * CAM_Z - cam.position.x ** 2 - cam.position.y ** 2))
+    cam.lookAt(0, 0, 0)
+    cam.updateMatrixWorld()
+
+    // Portrait / narrow: shrink the group so the 16-unit box still fits the width.
+    const visibleW = 2 * CAM_Z * Math.tan(THREE.MathUtils.degToRad(FOV / 2)) * cam.aspect
+    const scale = Math.min(1, (visibleW * 0.9) / BOX_W)
+    group.current?.scale.setScalar(scale)
+    u.uDotScale.value = Math.min(1, Math.max(0.5, Math.sqrt(scale)))
+
+    // Pointer -> ray -> z=0 plane, in group space. Strength follows pointer speed, so pushes spring back.
+    cursor.speed *= Math.exp(-dt * 6)
+    ndc.set(cursor.x, cursor.y, 0.5).unproject(cam).sub(cam.position)
+    const t = -cam.position.z / ndc.z
+    const cu = u.uCursor.value as THREE.Vector3
+    const tx = (cam.position.x + ndc.x * t) / scale
+    const ty = (cam.position.y + ndc.y * t) / scale
+    const target = cursor.inside ? Math.min(1, cursor.speed / 2.5) : 0
+    cu.set(damp(cu.x, tx, 14, dt), damp(cu.y, ty, 14, dt), damp(cu.z, target, target > cu.z ? 10 : 2.2, dt))
+  })
+
+  return (
+    <group ref={group}>
+      <points geometry={geometry} material={material} frustumCulled={false} />
+    </group>
+  )
+}
+
+export { FOV, CAM_Z }
