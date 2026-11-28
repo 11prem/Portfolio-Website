@@ -81,9 +81,11 @@ type Props = {
   still: boolean
   /** Shape keys drawn as the hero (brighter, larger dots). */
   emphasis: string[]
+  /** World width the shapes were laid out for; it is fitted to 90% of the viewport width. */
+  layoutWidth?: number
 }
 
-export function FieldPoints({ count, shapes, blend, still, emphasis }: Props) {
+export function FieldPoints({ count, shapes, blend, still, emphasis, layoutWidth = BOX_W }: Props) {
   const cursor = useCursor()
   const { camera } = useThree()
   const group = useRef<THREE.Group>(null)
@@ -174,7 +176,7 @@ export function FieldPoints({ count, shapes, blend, still, emphasis }: Props) {
 
     // Portrait / narrow: shrink the group so the 16-unit box still fits the width.
     const visibleW = 2 * CAM_Z * Math.tan(THREE.MathUtils.degToRad(FOV / 2)) * cam.aspect
-    const scale = Math.min(1, (visibleW * 0.9) / BOX_W)
+    const scale = Math.min(1, (visibleW * 0.9) / layoutWidth)
     group.current?.scale.setScalar(scale)
     u.uDotScale.value = Math.min(1, Math.max(0.5, Math.sqrt(scale)))
 

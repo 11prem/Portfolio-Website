@@ -22,6 +22,8 @@ type Props = {
   still?: boolean
   /** Shape keys drawn as the hero (brighter, larger dots). Default: the intro wordmark. */
   emphasis?: string[]
+  /** World width the shapes were laid out for (16, or 9 for portrait layouts). */
+  layoutWidth?: number
 }
 
 const INTRO = ['intro']
@@ -94,6 +96,7 @@ export default function FieldCanvas({
   blend = progressBlend,
   still: stillProp,
   emphasis = INTRO,
+  layoutWidth,
 }: Props) {
   const reduced = usePrefersReducedMotion()
   const still = stillProp ?? reduced
@@ -118,7 +121,7 @@ export default function FieldCanvas({
         attachContextLoss(gl.domElement)
       }}
     >
-      <FieldPoints count={count} shapes={shapes} blend={blend} still={still} emphasis={emphasis} />
+      <FieldPoints count={count} shapes={shapes} blend={blend} still={still} emphasis={emphasis} layoutWidth={layoutWidth} />
       {still ? <StillDriver blend={blend} shapes={shapes} count={count} emphasis={emphasis} /> : <DegradeWatch count={count} onDegrade={onDegrade} />}
     </Canvas>
   )

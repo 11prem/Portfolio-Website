@@ -30,8 +30,24 @@ export function put(s: Shape, i: number, x: number, y: number, z: number): void 
 /** Dot pitch in world units (~4 CSS px at 1440 wide): structures are drawn as evenly spaced dots, not solid fills. */
 export const PITCH = 0.045
 
-/** Spread factor for an n-point field: 1 at 250k, ~2.8 at 60k. */
-export const spreadFor = (n: number) => Math.max(1, (250_000 / Math.max(1, n)) ** 0.72)
+let spreadOverride: number | null = null
+
+/**
+ * Spread factor for an n-point field: 1 at 250k, ~2.8 at 60k. Inside withSpread() the caller's value wins, so the
+ * dot pitch can follow the viewport instead of the point count (a degraded desktop keeps its desktop pitch).
+ */
+export const spreadFor = (n: number) => spreadOverride ?? Math.max(1, (250_000 / Math.max(1, n)) ** 0.72)
+
+/** Runs build() with every generator using `spread` as its spread factor. Synchronous and restored afterwards. */
+export function withSpread<T>(spread: number, build: () => T): T {
+  const prev = spreadOverride
+  spreadOverride = spread
+  try {
+    return build()
+  } finally {
+    spreadOverride = prev
+  }
+}
 
 /**
  * Pitch for an n-point field. The light field (60k) is the narrow-screen field, where the whole box shrinks to
