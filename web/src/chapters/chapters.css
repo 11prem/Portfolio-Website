@@ -1,0 +1,464 @@
+/* The film: typographic chapters over the fixed field. No cards, borders, shadows or fills; the field reads through. */
+
+main {
+  position: relative;
+  z-index: 1; /* above the fixed canvas */
+}
+
+h1,
+h2,
+h3,
+p,
+dl,
+dd {
+  margin: 0;
+}
+
+/* ---------- shared type ---------- */
+
+.display {
+  font-size: clamp(2.75rem, 5.2vw + 0.5rem, 6.75rem);
+  font-weight: 600;
+  line-height: 0.92;
+  letter-spacing: -0.045em;
+  text-wrap: pretty;
+  max-width: 7.2em; /* two deliberate lines for long titles, clear of the field shape beside them */
+}
+.display .reveal {
+  display: block;
+  --reveal-pad: 0.12em;
+}
+
+.lede {
+  max-width: 31ch;
+  text-wrap: pretty;
+  font-size: var(--t-lead);
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+}
+
+.meta {
+  font-family: var(--f-mono);
+  font-size: var(--t-mono);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.8;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--c-ink-dim);
+}
+
+/* Index, a short rule, a label: the chapter's single accent touch. */
+.kicker {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  font: 400 var(--t-mono) / 1.4 var(--f-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--c-accent);
+}
+.kicker__rule {
+  flex: none;
+  width: 2.5rem;
+  height: 1px;
+  background: currentColor;
+}
+
+/* A text door, not a button-shaped box: the rule lengthens on hover. */
+.open {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-3);
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--c-ink);
+  font: 500 var(--t-body) / 1 var(--f-display);
+  letter-spacing: -0.005em;
+  cursor: pointer;
+}
+.open__rule {
+  width: 2.5rem;
+  height: 1px;
+  background: currentColor;
+  transform-origin: left;
+  transition: transform var(--dur-long) var(--ease-out);
+}
+@media (hover: hover) {
+  .open:hover .open__rule {
+    transform: scaleX(1.8);
+  }
+}
+
+/* ---------- chapter frame ---------- */
+
+.chapter {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--s-5);
+  align-content: center;
+  min-height: 100svh;
+  padding: var(--s-10) var(--gutter);
+}
+/* A jump target, never an interactive element: no ring on the section itself. */
+.chapter:focus,
+.chapter:focus-visible {
+  outline: none;
+}
+.chapter > * {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 1024px) {
+  .chapter {
+    padding-inline-end: calc(var(--gutter) + 7.5rem); /* keep the chapter rail clear */
+  }
+}
+
+/* ---------- project title cards ---------- */
+
+.card {
+  display: grid;
+  grid-template-columns: subgrid;
+}
+.card__body {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s-6);
+}
+.card__body .display {
+  margin-top: calc(var(--s-2) * -1);
+}
+.card__body .meta {
+  max-width: 44ch;
+}
+.meta__item {
+  white-space: nowrap; /* separators break after an item, never inside one or at a line start */
+}
+.slot {
+  width: 100%;
+}
+
+/* Phone: right-bias chapters keep their asymmetry as an indent. */
+.chapter--card {
+  min-height: 130svh;
+}
+.chapter--right .card__body {
+  padding-inline-start: 12vw;
+}
+
+/* Phone and tablet: a poster. The card holds in the lower half while the lifted field shape fills the upper half. */
+@media (max-width: 1023px) and (min-height: 560px) {
+  .chapter--card {
+    display: block;
+    align-content: normal;
+    height: 165svh;
+    min-height: 0;
+    padding: 0;
+  }
+  .card {
+    position: sticky;
+    top: 0;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--s-5);
+    align-content: end;
+    min-height: 100svh;
+    padding: var(--s-9) var(--gutter) var(--s-8);
+  }
+  .card__body {
+    gap: var(--s-5);
+  }
+}
+
+@media (min-width: 768px) {
+  .chapter--left .card__body {
+    grid-column: 1 / span 9;
+  }
+  .chapter--right .card__body {
+    grid-column: 5 / -1;
+    padding-inline-start: 0;
+  }
+}
+
+/* Desktop: a title card that holds still while its field shape holds, then leaves as the field morphs. */
+@media (min-width: 1024px) and (min-height: 600px) {
+  .chapter--card {
+    display: block;
+    align-content: normal; /* block containers honour align-content too; the card must start at the top */
+    height: 180vh;
+    min-height: 0;
+    padding: 0;
+  }
+  .card {
+    position: sticky;
+    top: 0;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--s-5);
+    align-content: center;
+    min-height: 100vh;
+    padding: var(--s-9) calc(var(--gutter) + 7.5rem) var(--s-9) var(--gutter);
+  }
+  .chapter--left .card__body {
+    grid-column: 1 / span 7;
+  }
+  .chapter--right .card__body {
+    grid-column: 8 / -1;
+  }
+}
+
+/* ---------- intro ---------- */
+
+.intro {
+  align-content: end;
+  min-height: 100svh;
+  padding-bottom: var(--s-9); /* the clock's corner stays clear */
+  row-gap: var(--s-6);
+}
+.intro__foot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+}
+.intro__title {
+  font-size: var(--t-small);
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0;
+  color: var(--c-ink-dim);
+}
+.intro__line {
+  max-width: 26ch;
+  font-size: var(--t-h3);
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.intro__meta {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--s-5);
+}
+
+@media (min-width: 1024px) {
+  .intro__foot {
+    grid-column: 1 / span 7;
+  }
+  .intro__meta {
+    grid-column: 9 / -1;
+    flex-direction: column;
+    align-self: end;
+    line-height: 2;
+  }
+}
+
+/* No field: the name itself becomes the wordmark, on the plain ground. */
+main[data-field='off'] .intro__title {
+  font-size: var(--t-h1);
+  font-weight: 600;
+  line-height: 0.88;
+  letter-spacing: -0.045em;
+  color: var(--c-ink);
+}
+main[data-field='off'] .intro__dash {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+main[data-field='off'] .intro__role {
+  display: block;
+  color: var(--c-ink-dim);
+}
+
+/* ---------- earlier work: an index ---------- */
+
+.earlier {
+  align-content: start;
+  row-gap: var(--s-8);
+}
+.earlier__head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-6);
+}
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.row {
+  display: grid;
+  gap: var(--s-3);
+  padding-block: var(--s-6);
+  border-top: 1px solid var(--c-rule);
+}
+.row__title {
+  font-size: var(--t-h3);
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+.row__text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s-3);
+  max-width: 52ch;
+  color: var(--c-ink-dim);
+}
+.row__role {
+  color: var(--c-ink);
+}
+.row__note {
+  font-size: var(--t-small);
+}
+
+@media (min-width: 1024px) {
+  .earlier__head {
+    grid-column: 1 / span 4;
+    position: sticky;
+    top: 30vh;
+    align-self: start;
+  }
+  .rows {
+    grid-column: 6 / -1;
+  }
+  .row {
+    grid-template-columns: 11rem 1fr;
+    column-gap: var(--s-5);
+  }
+  .row__when {
+    grid-row: 1 / span 2;
+  }
+}
+
+/* ---------- about ---------- */
+
+.about {
+  align-content: start;
+  row-gap: var(--s-8);
+}
+.about__bio {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-5);
+  max-width: 60ch;
+  color: var(--c-ink-dim);
+}
+.about__lead {
+  font-size: var(--t-h3);
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  color: var(--c-ink);
+}
+.about__facts,
+.skills {
+  display: grid;
+  gap: var(--s-5);
+}
+.about__facts dd,
+.skills dd {
+  max-width: 48ch;
+}
+.skills {
+  row-gap: var(--s-6);
+  color: var(--c-ink-dim);
+}
+.skills dd {
+  color: var(--c-ink);
+}
+
+@media (min-width: 768px) {
+  .skills {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--s-6);
+  }
+}
+@media (min-width: 1024px) {
+  .about__bio {
+    grid-column: 1 / span 7;
+  }
+  .about__facts {
+    grid-column: 9 / -1;
+    align-self: end;
+  }
+  .skills {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* ---------- contact ---------- */
+
+.contact {
+  align-content: start;
+  justify-items: end;
+  row-gap: var(--s-5);
+  padding-top: 22vh;
+  text-align: end;
+}
+.contact__email {
+  font-size: clamp(1.5rem, 7.2vw, 6.5rem);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.045em;
+  color: var(--c-ink);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+@media (hover: hover) {
+  .contact__email:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.12em;
+  }
+}
+.contact__links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0 var(--s-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.contact__links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 500;
+  color: var(--c-ink);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3em;
+  text-decoration-color: var(--c-rule);
+}
+@media (hover: hover) {
+  .contact__links a:hover {
+    text-decoration-color: currentColor;
+  }
+}
+
+/* ---------- clock ----------
+   Phones: chapter text fills the screen, so the clock shows only on the intro (whose corner is kept clear).
+   Desktop: only the long, flowing chapters (earlier work, about) run text through its corner. */
+
+.clock-slot .clock {
+  transition: opacity var(--dur-short) var(--ease-out);
+}
+.clock-slot:is([data-chapter='earlier'], [data-chapter='about']) .clock {
+  opacity: 0;
+}
+@media (max-width: 1023px) {
+  .clock-slot:not([data-chapter='intro']) .clock {
+    opacity: 0;
+  }
+}

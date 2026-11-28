@@ -212,6 +212,17 @@ export const content: Content = {
 
   languages: ['Tamil (native)', 'English (fluent)', 'Hindi (proficient)', 'Japanese (basic)'],
 
+  chapters: {
+    search: {
+      kicker: 'In-browser semantic search',
+      title: 'Search by meaning',
+      lede: 'Each point in this cluster is a passage about something I’ve built. Ask in your own words — a small embedding model runs in your browser and lights up the closest ones.',
+    },
+    earlier: { title: 'Earlier work' },
+    about: { title: 'About' },
+    contact: { title: 'Contact' },
+  },
+
   // Search corpus: 2–4 sentences each, real facts only.
   passages: [
     { id: 'agents-1', target: 'agents', text: 'I build multi-agent LLM pipelines that generate code in a legacy core-banking language. One agent writes, another validates and a third reviews. The client is a global financial-services firm.' },

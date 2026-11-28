@@ -1,8 +1,19 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import About from './chapters/About'
+import Contact from './chapters/Contact'
+import Earlier from './chapters/Earlier'
+import Intro from './chapters/Intro'
+import ProjectChapter from './chapters/ProjectChapter'
+import Search from './chapters/Search'
+import { useChapterBounds } from './chapters/useChapterBounds'
 import ChapterRail from './chrome/ChapterRail'
 import Clock from './chrome/Clock'
 import Loader from './chrome/Loader'
 import Nav from './chrome/Nav'
+import FieldLayer, { loadProgress, type FieldStatus } from './field/FieldLayer'
+import ProjectPanel from './panel/ProjectPanel'
+import { usePanelRoute } from './panel/usePanelRoute'
+import { lockScroll } from './scroll/useSmoothScroll'
 import { useProgress } from './state/progress'
 
 // Dev-only field review page; the DEV guard lets production builds drop the import entirely.
@@ -13,9 +24,8 @@ const FieldDebug =
 
 const FONT_TIMEOUT_MS = 3000
 
-// The only loader source for now. Naming the families makes the browser request them before
-// `fonts.ready` is read (it resolves at once when nothing has been requested yet). The timeout
-// keeps a stalled font from trapping the visitor behind the curtain.
+// Naming the families makes the browser request them before `fonts.ready` is read (it resolves at once when
+// nothing has been requested yet). The timeout keeps a stalled font from trapping the visitor behind the curtain.
 function useFontsReady(): boolean {
   const [ready, setReady] = useState(false)
   useEffect(() => {
@@ -31,18 +41,43 @@ function useFontsReady(): boolean {
   return ready
 }
 
+/** The fixed clock steps aside where chapter text runs through its corner (see chapters.css). */
+function ClockSlot() {
+  return (
+    <div className="clock-slot" data-chapter={useProgress().active}>
+      <Clock />
+    </div>
+  )
+}
+
 function Site() {
   const fontsReady = useFontsReady()
-  const { active } = useProgress()
+  const [field, setField] = useState<FieldStatus>('loading')
+  const [loading, setLoading] = useState(true)
+  const { openId, open, close } = usePanelRoute()
+  const main = useRef<HTMLElement>(null)
+  useChapterBounds(main)
+  useEffect(() => (loading ? lockScroll() : undefined), [loading])
+
   return (
     <>
-      <Loader progress={fontsReady ? 1 : 0} />
+      <FieldLayer onStatus={setField} />
+      <Loader progress={loadProgress(fontsReady, field)} onDone={() => setLoading(false)} />
       <Nav />
-      <ChapterRail active={active} />
-      <Clock />
-      <main>
-        <h1>Prem B</h1>
+      <ChapterRail />
+      <ClockSlot />
+      <main ref={main} data-field={field}>
+        <Intro />
+        <ProjectChapter id="agents" bias="left" onOpen={open} />
+        <ProjectChapter id="meetassist" bias="right" onOpen={open} slot={<div className="slot" data-slot="mic" />} />
+        <Search />
+        <ProjectChapter id="uomi" bias="right" onOpen={open} />
+        <ProjectChapter id="migration" bias="left" onOpen={open} />
+        <Earlier onOpen={open} />
+        <About />
+        <Contact />
       </main>
+      <ProjectPanel id={openId} onClose={close} />
     </>
   )
 }

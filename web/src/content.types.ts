@@ -47,5 +47,12 @@ export type Content = {
   education: { degree: string; school: string; start: string; end: string; score: string }[]
   skills: Record<string, string[]>
   languages: string[]
+  /** Display lines for chapters that are not a single project. */
+  chapters: {
+    search: { kicker: string; title: string; lede: string }
+    earlier: { title: string }
+    about: { title: string }
+    contact: { title: string }
+  }
   passages: Passage[]
 }

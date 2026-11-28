@@ -11,7 +11,7 @@ const BLOCKLIST = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'nda-bl
 const FIELDS = new Set(
   `person name title positioning location email links github linkedin resume bio roles org start end summary projects id kicker
   story built stack video webm mp4 poster label images src alt nda href publication venue date education degree school score
-  skills languages passages text target`.split(/\s+/),
+  skills languages passages text target chapters search earlier about contact lede`.split(/\s+/),
 )
 
 // Every string in the content (and every object key) with a path, so failures can name a field without echoing copy.

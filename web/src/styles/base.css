@@ -20,14 +20,6 @@ body {
   text-size-adjust: 100%;
 }
 
-h1 {
-  margin: 0;
-  font-size: var(--t-wordmark);
-  font-weight: 700;
-  line-height: 0.85;
-  letter-spacing: -0.04em;
-}
-
 :focus-visible {
   outline: 2px solid var(--c-focus);
   outline-offset: 3px;
