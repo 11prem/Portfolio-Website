@@ -88,6 +88,7 @@ web/node_modules
 web/dist
 web/test-results
 web/playwright-report
+web/public/sitemap.xml
 reel/node_modules
 reel/out
 **/nda-blocklist.local.txt
