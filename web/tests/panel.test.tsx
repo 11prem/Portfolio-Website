@@ -43,7 +43,43 @@ describe('project panel', () => {
     fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
     await waitFor(() => expect(dialog()).toBeNull())
     expect(document.activeElement).toBe(trigger)
-    expect(location.hash).toBe('')
+    await waitFor(() => expect(location.hash).toBe(''))
+  })
+
+  it('a malformed hash (#project=%) renders the page with no dialog and does not throw', () => {
+    history.replaceState(null, '', '/#project=%')
+    expect(() => render(<Harness />)).not.toThrow()
+    expect(dialog()).toBeNull()
+  })
+
+  it('a deep-linked panel returns focus to its chapter button on Escape, not to body', async () => {
+    history.replaceState(null, '', '/#project=uomi')
+    render(
+      <>
+        <main>
+          <section id="uomi">
+            <button type="button" className="open">Open project</button>
+          </section>
+        </main>
+        <Harness />
+      </>,
+    )
+    await screen.findByRole('dialog')
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
+    await waitFor(() => expect(dialog()).toBeNull())
+    expect(document.activeElement).not.toBe(document.body)
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Open project' }))
+  })
+
+  it('closing a panel pops its own history entry (history.back) instead of replacing it', async () => {
+    render(<Harness />)
+    fireEvent.click(screen.getByRole('button', { name: 'Open UOMi' }))
+    await screen.findByRole('dialog')
+    const replace = vi.spyOn(history, 'replaceState')
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
+    await waitFor(() => expect(location.hash).toBe(''))
+    expect(replace).not.toHaveBeenCalled()
+    await waitFor(() => expect(dialog()).toBeNull())
   })
 
   it('loading with #project=meetassist opens that panel', async () => {

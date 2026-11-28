@@ -31,16 +31,21 @@ export function Chapter({ id, bias, className, children }: ChapterProps) {
 export function Kicker({ id, as: Tag = 'p', children }: { id: ChapterId; as?: ElementType; children?: ReactNode }) {
   return (
     <Tag className="kicker" id={Tag === 'p' ? undefined : titleId(id)}>
-      <span className="kicker__n">{String(ORDER.indexOf(id)).padStart(2, '0')}</span>
+      <span className="kicker__n">{String(ORDER.indexOf(id)).padStart(2, '0')}</span>{' '}
       <span className="kicker__rule" aria-hidden="true" />
       {children}
     </Tag>
   )
 }
 
-export function OpenProject({ id, onOpen }: { id: ProjectId; onOpen: (id: ProjectId) => void }) {
+export function OpenProject({ id, onOpen }: { id: ProjectId; onOpen: (id: ProjectId, trigger?: HTMLElement) => void }) {
   return (
-    <button type="button" className="open" onClick={() => onOpen(id)} aria-label={`Open project: ${project(id).title}`}>
+    <button
+      type="button"
+      className="open"
+      onClick={(e) => onOpen(id, e.currentTarget)}
+      aria-label={`Open project: ${project(id).title}`}
+    >
       Open project
       <span className="open__rule" aria-hidden="true" />
     </button>

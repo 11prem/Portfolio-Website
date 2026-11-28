@@ -4,6 +4,10 @@
   box-sizing: border-box;
 }
 
+html {
+  scrollbar-gutter: stable; /* keeps the width when the scroll lock hides the scrollbar */
+}
+
 html,
 body {
   overflow-x: clip;

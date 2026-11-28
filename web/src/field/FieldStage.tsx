@@ -22,6 +22,7 @@ export default function FieldStage({ onReady, onLost }: Props) {
   const [portrait, setPortrait] = useState(() => matchMedia('(orientation: portrait)').matches)
   const [built, setBuilt] = useState<Built | null>(null)
   const ready = useEffectEvent(onReady)
+  const lost = useEffectEvent(onLost)
 
   useEffect(() => {
     const mq = matchMedia('(orientation: portrait)')
@@ -38,7 +39,11 @@ export default function FieldStage({ onReady, onLost }: Props) {
     void Promise.race([font, timeout]).then(() => {
       if (!live) return
       const view = { width: window.innerWidth, height: window.innerHeight }
-      setBuilt({ shapes: buildChapterShapes(count, content, undefined, { view }), layoutWidth: layoutFor(view).layoutWidth })
+      try {
+        setBuilt({ shapes: buildChapterShapes(count, content, undefined, { view }), layoutWidth: layoutFor(view).layoutWidth })
+      } catch {
+        lost() // a failed build must not leave the loader at 2/3 with scroll locked; the site runs without the field
+      }
     })
     return () => {
       live = false
