@@ -59,5 +59,14 @@ export function useMic() {
     [release],
   )
 
+  // A hidden tab should not keep listening: release the microphone as soon as the visitor leaves the page.
+  useEffect(() => {
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden' && held.current) stop()
+    }
+    document.addEventListener('visibilitychange', onVisibility)
+    return () => document.removeEventListener('visibilitychange', onVisibility)
+  }, [stop])
+
   return { state, start, stop, analyser }
 }

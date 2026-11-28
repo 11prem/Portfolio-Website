@@ -265,6 +265,22 @@ describe('useMic', () => {
     expect(result.current.state).toBe('unsupported')
   })
 
+  it('stops every track when the tab becomes hidden while live', async () => {
+    const { result } = renderHook(() => useMic())
+    await act(() => result.current.start())
+    expect(result.current.state).toBe('live')
+    try {
+      Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true })
+      act(() => {
+        document.dispatchEvent(new Event('visibilitychange'))
+      })
+      expect(trackStops()).toEqual([1, 1])
+      expect(result.current.state).toBe('idle')
+    } finally {
+      Reflect.deleteProperty(document, 'visibilityState')
+    }
+  })
+
   it('stop() with nothing running is harmless', () => {
     const { result } = renderHook(() => useMic())
     expect(() => act(() => result.current.stop())).not.toThrow()

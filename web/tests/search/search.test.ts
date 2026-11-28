@@ -150,6 +150,36 @@ describe('createSearch', () => {
     vi.doUnmock('../../src/search/corpus.json')
   })
 
+  it('falls back to keyword when the corpus chunk fails to load', async () => {
+    vi.resetModules()
+    vi.doMock('../../src/search/corpus.json', () => {
+      throw new Error('chunk failed to load')
+    })
+    const made = stubWorker(() => {})
+    const { createSearch: fresh } = await import('../../src/search/search')
+    const s = fresh()
+    await expect(s.ready).resolves.toBe('keyword')
+    const r = await s.search('tamil speech')
+    expect(r.mode).toBe('keyword')
+    expect(r.hits.length).toBeGreaterThan(0)
+    expect(made).toHaveLength(0)
+    vi.doUnmock('../../src/search/corpus.json')
+  })
+
+  it('answers a query from keywords when the worker does not reply within 10 s', async () => {
+    await loadCorpus() // settle the corpus import before faking time
+    vi.useFakeTimers()
+    stubWorker(() => {}, (w) => w.reply({ type: 'ready' }))
+    const s = createSearch()
+    expect(await s.ready).toBe('model')
+    let got: { mode: string } | undefined
+    void s.search('tamil speech').then((r) => (got = r))
+    await vi.advanceTimersByTimeAsync(9_900)
+    expect(got).toBeUndefined()
+    await vi.advanceTimersByTimeAsync(200)
+    expect(got?.mode).toBe('keyword')
+  })
+
   it('answers one query with keyword hits if the worker fails mid-query', async () => {
     stubWorker(
       (w, m) => m.type === 'embed' && w.reply({ type: 'error', id: m.id, message: 'ort crashed' }),

@@ -56,6 +56,7 @@ export default function Search({ onOpen }: Props) {
           setResults(hits)
           setHits(hits)
         })
+        .catch(() => live && setMode('keyword')) // search() should not reject; if it does, label it keyword and stay up
     }, DEBOUNCE_MS)
     return () => {
       live = false
@@ -63,7 +64,13 @@ export default function Search({ onOpen }: Props) {
     }
   }, [query])
 
-  useEffect(() => () => setHits([]), [])
+  useEffect(
+    () => () => {
+      setHits([])
+      engine.current?.dispose()
+    },
+    [],
+  )
 
   const go = (target: Passage['target'], trigger: HTMLElement) =>
     target === 'about' || target === 'earlier' ? scrollTo(`#${target}`) : onOpen(target, trigger)
@@ -93,7 +100,7 @@ export default function Search({ onOpen }: Props) {
               spellCheck={false}
               enterKeyHint="search"
             />
-            <p className="meta search__mode">{mode === 'idle' ? '' : MODE_LABEL[mode]}</p>
+            <p className="meta search__mode" role="status">{mode === 'idle' ? '' : MODE_LABEL[mode]}</p>
             <div className="search__results" aria-live="polite">
               {results?.length === 0 && <p className="meta">No passage matches that.</p>}
               {!!results?.length && (

@@ -12,7 +12,7 @@ const engine = vi.hoisted(() => ({
 vi.mock('../../src/search/search', () => ({
   createSearch: () => {
     engine.made++
-    return { ready: engine.ready, search: engine.search }
+    return { ready: engine.ready, search: engine.search, dispose: vi.fn() }
   },
 }))
 
