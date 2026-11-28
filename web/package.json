@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "e2e": "playwright test",
-    "corpus": "tsx scripts/build-corpus.mjs"
+    "corpus": "tsx scripts/build-corpus.mjs",
+    "images": "node scripts/process-images.mjs"
   },
   "dependencies": {
     "@fontsource-variable/host-grotesk": "5.3.0",
@@ -35,6 +36,7 @@
     "@types/three": "0.187.0",
     "@vitejs/plugin-react": "6.3.0",
     "jsdom": "31.0.1",
+    "sharp": "0.35.6",
     "tsx": "4.23.15",
     "typescript": "5.9.3",
     "umap-js": "1.4.0",

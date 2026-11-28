@@ -93,8 +93,8 @@ export const content: Content = {
       stack: ['Python', 'faster-whisper', 'whisper.cpp', 'IndicConformer', 'Silero VAD', 'ONNX Runtime', 'PySide6'],
       links: [{ label: 'Source on GitHub', href: 'https://github.com/11prem/MeetAssist' }],
       images: [
-        { src: '/img/meetassist-transcript.webp', alt: 'MeetAssist transcript view with speaker-labelled lines' },
-        { src: '/img/meetassist-summary.webp', alt: 'MeetAssist AI summary view with decisions and action items' },
+        { src: '/img/meetassist-transcript.webp', alt: 'MeetAssist transcript view of a sample meeting, lines labelled You and Remote with timestamps' },
+        { src: '/img/meetassist-summary.webp', alt: 'MeetAssist summary view of the same sample meeting, with key decisions, action items and open questions' },
       ],
     },
     {
@@ -114,7 +114,7 @@ export const content: Content = {
       ],
       stack: ['FastAPI', 'React', 'PostgreSQL', 'pgvector', 'Gemini 2.5 Flash', 'Docker'],
       links: [{ label: 'Source on GitHub', href: 'https://github.com/11prem/Resolve-AI' }],
-      images: [{ src: '/img/resolve-ai.webp', alt: 'Resolve AI sign-in screen' }],
+      images: [{ src: '/img/resolve-ai.webp', alt: 'Resolve AI sign-in screen with Employee, Support and Admin demo roles' }],
     },
     {
       id: 'uomi',

@@ -91,3 +91,7 @@ web/playwright-report
 reel/node_modules
 reel/out
 **/nda-blocklist.local.txt
+
+# Capture tooling (capture/)
+capture/node_modules
+capture/out
