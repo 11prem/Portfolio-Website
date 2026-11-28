@@ -3,7 +3,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { getProgress, subscribe } from '../state/progress'
 import { COUNT_LITE, shouldDegrade } from './degrade'
 import { palette } from './palette'
-import { CAM_Z, FieldPoints, FOV, stillKey, type FieldBlend, type Shapes } from './FieldPoints'
+import { CAM_Z, FieldPoints, FOV, stillKey, type FieldBlend, type FieldHit, type Shapes } from './FieldPoints'
 import { useContextLoss } from './useContextLoss'
 import { usePrefersReducedMotion } from './usePrefersReducedMotion'
 
@@ -24,6 +24,8 @@ type Props = {
   emphasis?: string[]
   /** World width the shapes were laid out for (16, or 9 for portrait layouts). */
   layoutWidth?: number
+  /** Search hits to light in the field. */
+  hits?: FieldHit[]
 }
 
 const INTRO = ['intro']
@@ -43,8 +45,8 @@ function progressBlend(): FieldBlend {
 }
 
 /** In still mode the loop is 'demand': render once per change of what is shown (snapped shape + its accent). */
-type StillProps = { blend: () => FieldBlend; shapes: Shapes; count: number; emphasis: string[] }
-function StillDriver({ blend, shapes, count, emphasis }: StillProps) {
+type StillProps = { blend: () => FieldBlend; shapes: Shapes; count: number; emphasis: string[]; hits?: FieldHit[] }
+function StillDriver({ blend, shapes, count, emphasis, hits }: StillProps) {
   const invalidate = useThree((s) => s.invalidate)
   const shown = useRef('')
   useEffect(() => {
@@ -55,9 +57,9 @@ function StillDriver({ blend, shapes, count, emphasis }: StillProps) {
         invalidate()
       }
     }
-    invalidate() // props changed (shapes, count, emphasis, blend source): draw once
+    invalidate() // props changed (shapes, count, emphasis, hits, blend source): draw once
     return subscribe(check)
-  }, [invalidate, blend, shapes, count, emphasis])
+  }, [invalidate, blend, shapes, count, emphasis, hits])
   return null
 }
 
@@ -97,6 +99,7 @@ export default function FieldCanvas({
   still: stillProp,
   emphasis = INTRO,
   layoutWidth,
+  hits,
 }: Props) {
   const reduced = usePrefersReducedMotion()
   const still = stillProp ?? reduced
@@ -121,8 +124,8 @@ export default function FieldCanvas({
         attachContextLoss(gl.domElement)
       }}
     >
-      <FieldPoints count={count} shapes={shapes} blend={blend} still={still} emphasis={emphasis} layoutWidth={layoutWidth} />
-      {still ? <StillDriver blend={blend} shapes={shapes} count={count} emphasis={emphasis} /> : <DegradeWatch count={count} onDegrade={onDegrade} />}
+      <FieldPoints count={count} shapes={shapes} blend={blend} still={still} emphasis={emphasis} layoutWidth={layoutWidth} hits={hits} />
+      {still ? <StillDriver blend={blend} shapes={shapes} count={count} emphasis={emphasis} hits={hits} /> : <DegradeWatch count={count} onDegrade={onDegrade} />}
     </Canvas>
   )
 }

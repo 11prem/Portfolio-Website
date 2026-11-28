@@ -14,6 +14,23 @@ export type FieldBlend = { from: string; to: string; mix: number; accents: [RGB,
 
 export type Frame = { mix: number; motion: number; accent: RGB }
 
+/** A search hit: which anchor (its index in the search shape, which is its passage's index) and its score. */
+export type FieldHit = { index: number; score: number }
+const MAX_HITS = 8 // the shader's loop bound
+
+/**
+ * The anchors to light: positions read from the shape they live in, and a strength per hit (the best is 1, the rest
+ * scale down to at least 0.5 so every hit stays visible). Out-of-range indices are dropped; at most MAX_HITS are kept.
+ */
+export function hitUniforms(anchors: Shape | undefined, hits: FieldHit[]): { positions: RGB[]; strengths: number[] } {
+  const live = hits.filter((h) => anchors && h.index >= 0 && h.index * 3 + 2 < anchors.length).slice(0, MAX_HITS)
+  const best = Math.max(...live.map((h) => h.score), 1e-6)
+  return {
+    positions: live.map((h) => [anchors![h.index * 3], anchors![h.index * 3 + 1], anchors![h.index * 3 + 2]]),
+    strengths: live.map((h) => Math.min(1, Math.max(0.5, h.score / best))),
+  }
+}
+
 /**
  * Uniform values for one frame. Still mode snaps to the shown side (mix < 0.5 ? from : to) for the shape AND the
  * accent, so the frame drawn when the shown side flips is already final. Writes into `out` (no allocation).
@@ -83,9 +100,14 @@ type Props = {
   emphasis: string[]
   /** World width the shapes were laid out for; it is fitted to 90% of the viewport width. */
   layoutWidth?: number
+  /** Search hits to light: anchors of the `hitShape` shape. */
+  hits?: FieldHit[]
+  hitShape?: string
 }
 
-export function FieldPoints({ count, shapes, blend, still, emphasis, layoutWidth = BOX_W }: Props) {
+const NO_HITS: FieldHit[] = []
+
+export function FieldPoints({ count, shapes, blend, still, emphasis, layoutWidth = BOX_W, hits = NO_HITS, hitShape = 'search' }: Props) {
   const cursor = useCursor()
   const { camera } = useThree()
   const group = useRef<THREE.Group>(null)
@@ -128,6 +150,10 @@ export function FieldPoints({ count, shapes, blend, still, emphasis, layoutWidth
           uPixelRatio: { value: 1 },
           uDotScale: { value: 1 },
           uEmphasis: { value: new THREE.Vector2(0, 0) },
+          uHits: { value: Array.from({ length: MAX_HITS }, () => new THREE.Vector3()) },
+          uHitScores: { value: new Array<number>(MAX_HITS).fill(0) },
+          uHitCount: { value: 0 },
+          uHitShape: { value: new THREE.Vector2(0, 0) },
         },
       }),
     [],
@@ -136,6 +162,14 @@ export function FieldPoints({ count, shapes, blend, still, emphasis, layoutWidth
   useEffect(() => () => geometry.dispose(), [geometry])
   useEffect(() => () => textures.map.forEach((t) => t.dispose()), [textures])
   useEffect(() => () => material.dispose(), [material])
+
+  useEffect(() => {
+    const u = material.uniforms
+    const { positions, strengths } = hitUniforms(shapes[hitShape], hits)
+    positions.forEach((p, i) => (u.uHits.value as THREE.Vector3[])[i].set(...p))
+    strengths.forEach((s, i) => ((u.uHitScores.value as number[])[i] = s))
+    u.uHitCount.value = positions.length
+  }, [material, shapes, hitShape, hits])
 
   const ndc = useMemo(() => new THREE.Vector3(), [])
   const tilt = useRef({ x: 0, y: 0 })
@@ -159,6 +193,7 @@ export function FieldPoints({ count, shapes, blend, still, emphasis, layoutWidth
     u.uTime.value = still ? 0 : state.clock.elapsedTime
     u.uPixelRatio.value = state.viewport.dpr
     ;(u.uEmphasis.value as THREE.Vector2).set(+emphasis.includes(b.from), +emphasis.includes(b.to))
+    ;(u.uHitShape.value as THREE.Vector2).set(+(b.from === hitShape), +(b.to === hitShape))
 
     const acc = u.uAccent.value as THREE.Vector3
     if (still) acc.set(...f.accent)

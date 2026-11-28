@@ -11,6 +11,11 @@ uniform vec3 uAccent;
 uniform float uPixelRatio;
 uniform float uDotScale;    // < 1 when the group is shrunk for narrow screens
 uniform vec2 uEmphasis;     // x: from-shape, y: to-shape; 1 = hero shape (brighter, larger dots)
+// Search hits: the anchors to light, as positions in the search shape. At most 8; uHitCount = 0 skips all of it.
+uniform vec3 uHits[8];
+uniform float uHitScores[8]; // 0.5..1, the best hit is 1
+uniform int uHitCount;
+uniform vec2 uHitShape;     // x: from-shape, y: to-shape; 1 = that side is the search shape the hits live in
 
 varying vec4 vColor;
 varying float vSize;
@@ -47,6 +52,17 @@ float hash(vec3 p) {
   return float(v.x >> 8u) / 16777216.0;
 }
 
+// Points within HIT_R of a hit anchor (its own point and the knot stacked on it) are lit, by that hit's strength.
+const float HIT_R = 0.16;
+float lit(vec3 p) {
+  float h = 0.0;
+  for (int i = 0; i < 8; i++) {
+    if (i >= uHitCount) break;
+    if (distance(p, uHits[i]) < HIT_R) h = max(h, uHitScores[i]);
+  }
+  return h;
+}
+
 void main() {
   vec2 uv = position.xy;
   vec3 a = texture2D(uFrom, uv).xyz;
@@ -78,7 +94,12 @@ void main() {
   float size = mix(mix(1.4, 2.2, fract(ha * 13.7)), mix(1.4, 2.2, fract(hb * 13.7)), m);
   alpha = mix(alpha, 0.88, emph);
   size = mix(size, 2.0 + 0.2 * fract((m < 0.5 ? ha : hb) * 13.7), emph);
-  vColor = vec4(mix(uInk, uAccent, clamp(max(tint, f * 2.5), 0.0, 1.0)), alpha);
+
+  // A hit takes the accent tint and a little more alpha; its size stays inside the clamp below.
+  float hit = 0.0;
+  if (uHitCount > 0) hit = mix(uHitShape.x > 0.5 ? lit(a) : 0.0, uHitShape.y > 0.5 ? lit(b) : 0.0, m);
+  alpha = min(1.0, alpha + 0.15 * hit);
+  vColor = vec4(mix(uInk, uAccent, clamp(max(max(tint, hit), f * 2.5), 0.0, 1.0)), alpha);
 
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
   gl_Position = projectionMatrix * mv;

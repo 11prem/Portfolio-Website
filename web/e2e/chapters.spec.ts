@@ -45,3 +45,22 @@ test('a rail jump moves focus to the chapter without a visible ring', async ({ p
   const outline = await page.locator('#about').evaluate((el) => getComputedStyle(el).outlineStyle)
   expect(outline).toBe('none')
 })
+
+for (const [width, height] of [[375, 812], [1440, 900]]) {
+  test(`search lists MeetAssist for "offline speech recognition", opens it, and nothing overflows at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await page.goto('/')
+    await expect(page.getByRole('progressbar', { name: 'Loading' })).toHaveCount(0)
+    const input = page.getByLabel('Search the passages')
+    await input.scrollIntoViewIfNeeded()
+    await input.fill('offline speech recognition')
+    // The model may still be loading (or fall back to keywords after 15 s); either way results arrive.
+    const hits = page.locator('#search .hit')
+    await expect(hits.first()).toBeVisible({ timeout: 25_000 })
+    await expect(hits.filter({ hasText: 'MeetAssist' }).first()).toBeVisible()
+    await expect(page.locator('#search .hit__meta').first()).toContainText(/\d\.\d\d/)
+    await expect.poll(() => findOverflow(page), { message: 'results stay inside the viewport' }).toEqual([])
+    await hits.filter({ hasText: 'MeetAssist' }).first().click()
+    await expect(page.getByRole('dialog').getByRole('heading', { name: 'MeetAssist' })).toBeVisible()
+  })
+}

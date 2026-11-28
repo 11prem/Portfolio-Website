@@ -1,11 +1,16 @@
-import { useEffect, useEffectEvent, useState } from 'react'
+import { useEffect, useEffectEvent, useMemo, useState } from 'react'
 import { content } from '../content'
+import corpus from '../search/corpus.json'
+import type { Corpus } from '../search/search'
+import { useHits } from '../state/hits'
 import { buildChapterShapes, layoutFor } from './chapterShapes'
 import { chooseCount } from './degrade'
 import FieldCanvas from './FieldCanvas'
 import type { Shapes } from './FieldPoints'
 
 const FONT_TIMEOUT_MS = 3000
+// Anchor i of the search shape is passage i: the corpus (and the seeded stand-in) are both in passage order.
+const ANCHOR = new Map(content.passages.map((p, i) => [p.id, i]))
 
 type Props = { onReady: () => void; onLost: () => void }
 type Built = { shapes: Shapes; layoutWidth: number }
@@ -23,6 +28,11 @@ export default function FieldStage({ onReady, onLost }: Props) {
   const [built, setBuilt] = useState<Built | null>(null)
   const ready = useEffectEvent(onReady)
   const lost = useEffectEvent(onLost)
+  const hits = useHits()
+  const anchors = useMemo(
+    () => hits.flatMap((h) => (ANCHOR.has(h.id) ? [{ index: ANCHOR.get(h.id)!, score: h.score }] : [])),
+    [hits],
+  )
 
   useEffect(() => {
     const mq = matchMedia('(orientation: portrait)')
@@ -40,7 +50,8 @@ export default function FieldStage({ onReady, onLost }: Props) {
       if (!live) return
       const view = { width: window.innerWidth, height: window.innerHeight }
       try {
-        setBuilt({ shapes: buildChapterShapes(count, content, undefined, { view }), layoutWidth: layoutFor(view).layoutWidth })
+        const { items } = corpus as unknown as Corpus // empty until `npm run corpus`: the anchors are then seeded from the passage ids
+        setBuilt({ shapes: buildChapterShapes(count, content, items, { view }), layoutWidth: layoutFor(view).layoutWidth })
       } catch {
         lost() // a failed build must not leave the loader at 2/3 with scroll locked; the site runs without the field
       }
@@ -60,6 +71,7 @@ export default function FieldStage({ onReady, onLost }: Props) {
       count={count}
       shapes={built.shapes}
       layoutWidth={built.layoutWidth}
+      hits={anchors}
       onDegrade={setCount}
       onContextLost={onLost}
     />

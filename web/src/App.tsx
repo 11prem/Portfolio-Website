@@ -70,7 +70,7 @@ function Site() {
         <Intro />
         <ProjectChapter id="agents" bias="left" onOpen={open} />
         <ProjectChapter id="meetassist" bias="right" onOpen={open} slot={<div className="slot" data-slot="mic" />} />
-        <Search />
+        <Search onOpen={open} />
         <ProjectChapter id="uomi" bias="right" onOpen={open} />
         <ProjectChapter id="migration" bias="left" onOpen={open} />
         <Earlier onOpen={open} />

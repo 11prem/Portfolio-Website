@@ -278,6 +278,111 @@ main[data-field='off'] .intro__role {
   color: var(--c-ink-dim);
 }
 
+/* ---------- search ---------- */
+
+/*
+ * The results make this card taller than a screen, so it scrolls with the page instead of pinning (a pinned card
+ * taller than the screen would hide its lower rows). It grows downward from a fixed top, so nothing above the input
+ * moves when results arrive; the chapter grows with it. Phones keep the poster: text starts below the lifted shape.
+ */
+.chapter--card.chapter--search {
+  height: auto;
+  min-height: 165svh;
+}
+.chapter--search .card {
+  position: relative;
+  align-content: start;
+}
+@media (max-width: 1023px) and (min-height: 560px) {
+  .chapter--search .card {
+    padding-top: 46svh; /* just below the lifted shape */
+  }
+}
+@media (min-width: 1024px) and (min-height: 600px) {
+  .chapter--card.chapter--search {
+    min-height: 180vh;
+  }
+}
+
+.search {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  width: 100%;
+  max-width: 38rem;
+}
+.search__input {
+  width: 100%;
+  min-height: 44px;
+  padding: var(--s-2) 0;
+  border: 0;
+  border-bottom: 1px solid var(--c-rule);
+  border-radius: 0;
+  background: none;
+  color: var(--c-ink);
+  font: 500 var(--t-lead) / 1.2 var(--f-display);
+  letter-spacing: -0.02em;
+  transition: border-color var(--dur-short) var(--ease-out);
+}
+.search__input::placeholder {
+  color: var(--c-ink-dim);
+}
+.search__input:focus {
+  border-bottom-color: var(--c-accent);
+}
+.search__mode {
+  min-height: calc(var(--t-mono) * 1.8); /* reserved: the label arrives on first focus without moving the list */
+}
+.hits {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+  width: 100%;
+  min-height: 44px;
+  padding: var(--s-3) 0;
+  border: 0;
+  border-top: 1px solid var(--c-rule);
+  background: none;
+  color: var(--c-ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.hit__text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  font-size: var(--t-small);
+  line-height: 1.4;
+}
+.search .hit__meta {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s-4);
+  max-width: none; /* the card's .meta measure is for prose; the score sits at the row's far edge */
+  line-height: 1.4;
+}
+@media (hover: hover) {
+  .hit:hover .hit__target {
+    color: var(--c-accent);
+  }
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* ---------- earlier work: an index ---------- */
 
 .earlier {
