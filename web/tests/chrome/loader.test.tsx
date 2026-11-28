@@ -1,20 +1,18 @@
 import { act, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Loader from '../../src/chrome/Loader'
+import { mockReducedMotion } from './motion'
 
-const realMatchMedia = window.matchMedia
-const reduceMotion = (matches: boolean) => {
-  window.matchMedia = ((q: string) => ({ matches, media: q, addEventListener() {}, removeEventListener() {} })) as never
-}
+let motion: ReturnType<typeof mockReducedMotion>
 
 describe('Loader', () => {
   beforeEach(() => {
     vi.useFakeTimers()
-    reduceMotion(false)
+    motion = mockReducedMotion(false)
   })
   afterEach(() => {
     vi.useRealTimers()
-    window.matchMedia = realMatchMedia
+    motion.restore()
   })
 
   it('shows a three-digit counter for the given progress', () => {
@@ -74,11 +72,36 @@ describe('Loader', () => {
   })
 
   it('under reduced motion exits within 150 ms instead of wiping', () => {
-    reduceMotion(true)
+    motion.set(true)
     const onDone = vi.fn()
     render(<Loader progress={1} onDone={onDone} />)
     act(() => void vi.advanceTimersByTime(150))
     expect(onDone).toHaveBeenCalledTimes(1)
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
+  })
+
+  it('calls onDone exactly once even if reduced motion flips after it has finished', () => {
+    const onDone = vi.fn()
+    render(<Loader progress={1} onDone={onDone} />)
+    act(() => void vi.advanceTimersByTime(700))
+    expect(onDone).toHaveBeenCalledTimes(1)
+
+    motion.set(true)
+    act(() => void vi.advanceTimersByTime(1_000))
+    motion.set(false)
+    act(() => void vi.advanceTimersByTime(1_000))
+    expect(onDone).toHaveBeenCalledTimes(1)
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('a flip to reduced motion mid-wipe finishes once, on the shorter fade', () => {
+    const onDone = vi.fn()
+    render(<Loader progress={1} onDone={onDone} />)
+    act(() => void vi.advanceTimersByTime(300))
+    motion.set(true)
+    act(() => void vi.advanceTimersByTime(120))
+    expect(onDone).toHaveBeenCalledTimes(1)
+    act(() => void vi.advanceTimersByTime(5_000))
+    expect(onDone).toHaveBeenCalledTimes(1)
   })
 })

@@ -1,15 +1,20 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const scrollTo = vi.fn()
 vi.mock('../../src/scroll/useSmoothScroll', () => ({ useSmoothScroll: () => ({ scrollTo }) }))
 
 import ChapterRail from '../../src/chrome/ChapterRail'
+import { FakeResizeObserver } from './motion'
 
 const LABELS = ['Index', 'Agents', 'MeetAssist', 'Search', 'UOMi', 'Migration', 'Earlier', 'About', 'Contact']
 
 describe('ChapterRail', () => {
-  beforeEach(() => scrollTo.mockClear())
+  beforeEach(() => {
+    scrollTo.mockClear()
+    vi.stubGlobal('ResizeObserver', FakeResizeObserver) // smooth-scroll branch; the native branch is covered in jump.test
+  })
+  afterEach(() => vi.unstubAllGlobals())
 
   it('is a nav landmark listing the nine chapters in order', () => {
     render(<ChapterRail active="intro" />)

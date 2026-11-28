@@ -25,10 +25,10 @@ export default function Loader({ progress, onDone }: { progress: number; onDone?
     if (shown === 100) setLeaving(true)
   }, [shown])
   useEffect(() => {
-    if (!leaving) return
+    if (!leaving || gone) return // `gone` keeps a late reduced-motion flip from firing onDone a second time
     const id = setTimeout(() => finish(), reduced ? FADE_MS : WIPE_MS)
     return () => clearTimeout(id)
-  }, [leaving, reduced])
+  }, [leaving, gone, reduced])
 
   if (gone) return null
   return (

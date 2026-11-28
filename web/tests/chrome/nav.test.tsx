@@ -1,14 +1,19 @@
 import { fireEvent, render, screen } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const scrollTo = vi.fn()
 vi.mock('../../src/scroll/useSmoothScroll', () => ({ useSmoothScroll: () => ({ scrollTo }) }))
 
 import Nav from '../../src/chrome/Nav'
 import { content } from '../../src/content'
+import { FakeResizeObserver } from './motion'
 
 describe('Nav', () => {
-  beforeEach(() => scrollTo.mockClear())
+  beforeEach(() => {
+    scrollTo.mockClear()
+    vi.stubGlobal('ResizeObserver', FakeResizeObserver) // smooth-scroll branch; the native branch is covered in jump.test
+  })
+  afterEach(() => vi.unstubAllGlobals())
 
   it('opens the résumé in a new tab, from content', () => {
     render(<Nav />)

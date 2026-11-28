@@ -27,6 +27,8 @@ function splitLines(children: ReactNode): ReactNode[][] {
   return lines.filter((l) => l.length > 0)
 }
 
+const DWELL_MS = 400
+
 type Props = { as?: ElementType; lines?: boolean; className?: string; children: ReactNode }
 
 /**
@@ -36,20 +38,34 @@ type Props = { as?: ElementType; lines?: boolean; className?: string; children: 
 export default function Reveal({ as = 'div', lines = false, className, children }: Props) {
   const reduced = usePrefersReducedMotion()
   const [seen, setSeen] = useState(false)
+  if (reduced && !seen) setSeen(true) // reduced motion counts as seen, so switching it off later never re-hides
   const ref = useRef<HTMLElement>(null)
-  const shown = reduced || seen || typeof IntersectionObserver === 'undefined'
+  const shown = seen || typeof IntersectionObserver === 'undefined'
 
   useEffect(() => {
     const el = ref.current
     if (shown || !el) return
-    const io = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) setSeen(true)
+    const reveal = () => setSeen(true)
+    const main = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) reveal()
       },
       { rootMargin: '0px 0px -10% 0px' },
     )
-    io.observe(el)
-    return () => io.disconnect()
+    // An element parked in the last 10% (the foot of the page) never clears that margin. This one has
+    // no margin and reveals it once it has stayed on screen for a moment.
+    let dwell: ReturnType<typeof setTimeout> | undefined
+    const edge = new IntersectionObserver((entries) => {
+      clearTimeout(dwell)
+      if (entries.at(-1)?.isIntersecting) dwell = setTimeout(reveal, DWELL_MS)
+    })
+    main.observe(el)
+    edge.observe(el)
+    return () => {
+      clearTimeout(dwell)
+      main.disconnect()
+      edge.disconnect()
+    }
   }, [shown])
 
   const groups = lines ? splitLines(children) : [[children]]
