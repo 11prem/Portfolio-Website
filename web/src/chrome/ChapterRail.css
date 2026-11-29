@@ -1,6 +1,12 @@
 /* Desktop list. display:none below 1024px also removes the links from the tab order. */
 .rail {
   display: none;
+  transition: opacity var(--dur-short) var(--ease-out);
+}
+/* The reel band is on screen (Reel.tsx): the rail steps aside rather than sit over the video. Focus inside still shows it. */
+html[data-reel-band] .rail:not(:focus-within) {
+  opacity: 0;
+  pointer-events: none;
 }
 
 .rail__list {
@@ -82,6 +88,7 @@
     right: var(--gutter);
     z-index: 40;
     display: block;
+    width: var(--rail-w);
     transform: translateY(-50%);
   }
   .rail-bar {

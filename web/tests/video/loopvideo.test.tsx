@@ -2,13 +2,13 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { content } from '../../src/content'
-import type { VideoAsset } from '../../src/content.types'
+import type { Reel } from '../../src/content.types'
 import LoopVideo from '../../src/video/LoopVideo'
 import ReelModal from '../../src/video/ReelModal'
 import { mockReducedMotion } from '../chrome/motion'
 
 const sources = { webm: '/video/x.webm', mp4: '/video/x.mp4' }
-const reel: VideoAsset = { ...sources, poster: '/video/x.jpg', label: 'Test reel' }
+const reel: Reel = { ...sources, poster: '/video/x.jpg', label: 'Test reel', duration: '0:38' }
 
 type FakeIO = { cb: IntersectionObserverCallback; init?: IntersectionObserverInit; observe: ReturnType<typeof vi.fn>; disconnect: ReturnType<typeof vi.fn> }
 let observers: FakeIO[]

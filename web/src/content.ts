@@ -218,7 +218,14 @@ export const content: Content = {
 
   languages: ['Tamil (native)', 'English (fluent)', 'Hindi (proficient)', 'Japanese (basic)'],
 
-  reel: { webm: '/video/reel-16x9.webm', mp4: '/video/reel-16x9.mp4', poster: '/video/reel-poster.jpg', label: 'Showreel' },
+  reel: {
+    webm: '/video/reel-16x9.webm',
+    mp4: '/video/reel-16x9.mp4',
+    poster: '/video/reel-poster.jpg',
+    label: 'Showreel',
+    duration: '0:38',
+    portrait: { webm: '/video/reel-9x16.webm', mp4: '/video/reel-9x16.mp4', poster: '/video/reel-9x16-poster.jpg' },
+  },
 
   chapters: {
     search: {
@@ -244,6 +251,7 @@ export const content: Content = {
     silence: 'silence',
     segment: 'segment',
     segments: 'segments',
+    seconds: 's',
     caption: 'Simple in-browser voice detection. MeetAssist itself uses Silero VAD with whisper.cpp / IndicConformer.',
   },
 

@@ -5,6 +5,9 @@ type YearMonth = `${number}-${number}`
 /** A looping clip in both formats (webm first, mp4 as the fallback) with its still and a description. */
 export type VideoAsset = { webm: string; mp4: string; poster: string; label: string }
 
+/** The showreel: the landscape cut, an optional portrait cut for portrait screens, and its running time as shown (m:ss). */
+export type Reel = VideoAsset & { duration: string; portrait?: Omit<VideoAsset, 'label'> }
+
 export type Project = {
   id: ProjectId
   title: string
@@ -44,8 +47,8 @@ export type Content = {
     resume: '/resume/Prem_B_Resume.pdf'
     bio: string[]
   }
-  /** The showreel. Unset until it exists: the intro's Play reel and the full-bleed loop before Contact render only when it is set. */
-  reel?: VideoAsset
+  /** The showreel, with its 9:16 cut for portrait screens. Unset until it exists: the intro's Play reel and the reel band before Contact render only when it is set. */
+  reel?: Reel
   roles: Role[]
   projects: Project[]
   publication: { title: string; venue: string; date: string; summary: string }
@@ -73,6 +76,8 @@ export type Content = {
     silence: string
     segment: string
     segments: string
+    /** The unit after a segment's length in the list ("1.4 s"). */
+    seconds: string
     caption: string
   }
   passages: Passage[]
