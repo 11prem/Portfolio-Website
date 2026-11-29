@@ -37,7 +37,9 @@ describe('App', () => {
     render(<App />)
     expect(document.documentElement.style.overflow).toBe('hidden')
     await waitFor(() => expect(screen.queryByRole('progressbar', { name: 'Loading' })).toBeNull(), { timeout: 3000 })
-    expect(document.documentElement.style.overflow).toBe('')
+    // The loader leaves the DOM in one commit; the lock is released by an effect cleanup React runs just after it.
+    // Reading the style at the instant the node disappears races that cleanup, so wait for the release itself.
+    await waitFor(() => expect(document.documentElement.style.overflow).toBe(''))
   })
 
   it('marks the field as off when WebGL is unavailable', async () => {

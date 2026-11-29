@@ -136,7 +136,7 @@ describe('project panel', () => {
     Object.defineProperty(window, 'scrollY', { value: 0, configurable: true })
     fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
     await waitFor(() => expect(dialog()).toBeNull())
-    expect(document.documentElement.style.overflow).toBe('')
+    await waitFor(() => expect(document.documentElement.style.overflow).toBe('')) // released by an effect cleanup after the commit that removed the dialog
     expect(scrollTo).toHaveBeenCalledWith(0, 500)
     Object.defineProperty(window, 'scrollY', { value: 0, configurable: true })
   })
