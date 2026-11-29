@@ -16,7 +16,7 @@ export const content: Content = {
     resume: '/resume/Prem_B_Resume.pdf',
     bio: [
       'I’m an AI engineer at HCLTech in Chennai. Most days I’m inside agent pipelines: deciding what each model should see, how its work gets checked, and what happens when it’s wrong.',
-      'Outside work I build the tools I want to exist — a meeting recorder that understands Tamil without the cloud, an expense app my friends actually use. Before all this: Google Developers and two ISRO internships, and a B.Tech in computer science.',
+      'Outside work I build the tools I want to exist: a meeting recorder that understands Tamil without the cloud, an expense app my friends actually use. Before all this: Google Developers and two ISRO internships, and a B.Tech in computer science.',
     ],
   },
 
@@ -79,9 +79,9 @@ export const content: Content = {
       title: 'MeetAssist',
       kicker: 'Open source · 2026',
       summary:
-        'A Windows meeting recorder that transcribes Tamil, English and Tanglish live — entirely on your own laptop.',
+        'A Windows meeting recorder that transcribes Tamil, English and Tanglish live, entirely on your own laptop.',
       story:
-        'Cloud transcription was never an option on a locked-down work laptop, and nothing local understood the way Chennai actually talks: Tamil and English in the same sentence. MeetAssist records your mic and the call’s system audio, cuts speech into utterances, and routes each one to the engine that handles it best — IndicConformer for Tamil, faster-whisper for English. Tamil and Tanglish come back as natural English, with the original always kept. An LLM is optional and only ever called when you ask for clean-up, a summary or answers about the meeting.',
+        'Cloud transcription was never an option on a locked-down work laptop, and nothing local understood the way Chennai actually talks: Tamil and English in the same sentence. MeetAssist records your mic and the call’s system audio, cuts speech into utterances, and routes each one to the engine that handles it best: IndicConformer for Tamil, faster-whisper for English. Tamil and Tanglish come back as natural English, with the original always kept. An LLM is optional and only ever called when you ask for clean-up, a summary or answers about the meeting.',
       built: [
         'Dual speech engines with per-utterance language routing',
         'IndicConformer’s mel front-end re-implemented in NumPy, encoder quantised to int8',
@@ -123,7 +123,7 @@ export const content: Content = {
       summary:
         'A shared-expense app for small groups: split four ways, settle up with a confirmation, and stop arguing about who owes what.',
       story:
-        'Friends, flatmates or a travelling group make a space and add expenses. Split equally, by exact amounts, by percentages or by shares — one rounding rule means no paisa is lost or invented. Everyone accepts or rejects their share, and a payment only changes a balance once the other person confirms it. Money is stored in whole minor units everywhere, so there are no floating-point surprises.',
+        'Friends, flatmates or a travelling group make a space and add expenses. Split equally, by exact amounts, by percentages or by shares. One rounding rule means no paisa is lost or invented. Everyone accepts or rejects their share, and a payment only changes a balance once the other person confirms it. Money is stored in whole minor units everywhere, so there are no floating-point surprises.',
       built: [
         'Android app in React Native and Expo, with a demo mode that needs no server',
         'FastAPI backend with migrations, email one-time codes and payment reminders',
@@ -140,7 +140,7 @@ export const content: Content = {
         webm: '/video/uomi.webm',
         mp4: '/video/uomi.mp4',
         poster: '/video/uomi.jpg',
-        label: 'UOMi demo — sign in, add an expense, settle up',
+        label: 'UOMi demo: sign in, add an expense, settle up',
       },
     },
     {
@@ -148,7 +148,7 @@ export const content: Content = {
       title: 'Migration reasoning',
       kicker: 'Client work · 2026',
       summary:
-        'Tools that turn messy legacy migration specs into clean target mappings — rules first, an LLM only where the rules give up.',
+        'Tools that turn messy legacy migration specs into clean target mappings: rules first, an LLM only where the rules give up.',
       story:
         'Data-migration specs arrive as sprawling spreadsheets that no two teams write the same way. These tools read them into one canonical model, apply deterministic rules, and hand only the fields the rules can’t resolve to an LLM. Every LLM answer carries a confidence score; anything below the bar goes to a person instead of into the output. A final deterministic pass validates everything, so the reasoning step can never quietly break the result.',
       built: [
@@ -167,7 +167,7 @@ export const content: Content = {
       summary:
         'An ambulance route-clearance system that tracks the vehicle live and coordinates the traffic signals ahead of it.',
       story:
-        'Two Flutter apps — one for the ambulance driver, one for traffic control — share live GPS through Firebase, with Google Maps recalculating the route as the vehicle moves. The research behind it was published at IEEE in February 2025.',
+        'Two Flutter apps, one for the ambulance driver and one for traffic control, share live GPS through Firebase, with Google Maps recalculating the route as the vehicle moves. The research behind it was published at IEEE in February 2025.',
       built: [
         'Driver and traffic-control apps in Flutter',
         'Live tracking and route recalculation with Google Maps',
@@ -222,7 +222,7 @@ export const content: Content = {
     search: {
       kicker: 'In-browser semantic search',
       title: 'Search by meaning',
-      lede: 'Each point in this cluster is a passage about something I’ve built. Ask in your own words — a small embedding model runs in your browser and lights up the closest ones.',
+      lede: 'Each point in this cluster is a passage about something I’ve built. Ask in your own words. A small embedding model runs in your browser and lights up the closest ones.',
     },
     earlier: { title: 'Earlier work' },
     about: { title: 'About' },
@@ -231,12 +231,12 @@ export const content: Content = {
 
   // The microphone demo in the MeetAssist chapter.
   mic: {
-    cta: 'Try it — nothing leaves your browser',
+    cta: 'Try it: nothing leaves your browser',
     stop: 'Stop',
     asking: 'Waiting for microphone permission',
     listening: 'listening',
-    blocked: 'Mic blocked — showing a demo signal',
-    unavailable: 'No microphone available — showing a demo signal',
+    blocked: 'Mic blocked, showing a demo signal',
+    unavailable: 'No microphone available, showing a demo signal',
     sep: ' · ',
     speech: 'speech',
     silence: 'silence',

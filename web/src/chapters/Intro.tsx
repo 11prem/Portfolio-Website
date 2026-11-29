@@ -15,7 +15,7 @@ export default function Intro() {
       <div className="intro__foot">
         <h1 id={titleId('intro')} className="intro__title">
           {name}
-          <span className="intro__dash"> — </span>
+          <span className="intro__dash">, </span>
           <span className="intro__role">{title}</span>
         </h1>
         <Reveal as="p" className="intro__line">

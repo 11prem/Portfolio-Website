@@ -75,7 +75,7 @@ for (const [width, height] of [[375, 812], [1440, 900]]) {
     })
     await page.goto('/')
     await expect(page.getByRole('progressbar', { name: 'Loading' })).toHaveCount(0)
-    const go = page.getByRole('button', { name: 'Try it — nothing leaves your browser' })
+    const go = page.getByRole('button', { name: 'Try it: nothing leaves your browser' })
     await go.scrollIntoViewIfNeeded()
     await go.click()
     await expect(page.locator('#meetassist [role=status]')).toContainText('showing a demo signal')

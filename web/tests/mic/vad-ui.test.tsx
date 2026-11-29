@@ -80,15 +80,15 @@ const trackStops = () => mic.tracks.map((t) => t.stop.mock.calls.length)
 describe('MicDemo', () => {
   it('offers the demo, with its caption, and does not touch the microphone until asked', () => {
     render(<MicDemo />)
-    expect(screen.getByRole('button', { name: 'Try it — nothing leaves your browser' })).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Try it: nothing leaves your browser' })).toBeVisible()
     expect(screen.getByText(copy.caption)).toBeVisible()
     expect(mic.gum).not.toHaveBeenCalled()
     expect(getWave()).toBeNull()
   })
 
   it('keeps the strings it was specified with', () => {
-    expect(copy.cta).toBe('Try it — nothing leaves your browser')
-    expect(copy.blocked).toBe('Mic blocked — showing a demo signal')
+    expect(copy.cta).toBe('Try it: nothing leaves your browser')
+    expect(copy.blocked).toBe('Mic blocked, showing a demo signal')
     expect(copy.caption).toBe(
       'Simple in-browser voice detection. MeetAssist itself uses Silero VAD with whisper.cpp / IndicConformer.',
     )
@@ -184,7 +184,7 @@ describe('MicDemo', () => {
     mic.gum.mockRejectedValue(new DOMException('Permission denied', 'NotAllowedError'))
     render(<MicDemo />)
     await press(copy.cta)
-    expect(screen.getByText('Mic blocked — showing a demo signal')).toBeVisible()
+    expect(screen.getByText('Mic blocked, showing a demo signal')).toBeVisible()
     expect(mic.contexts).toBe(0)
 
     await tick(1500) // the demo signal's first utterance

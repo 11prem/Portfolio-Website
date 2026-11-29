@@ -11,7 +11,7 @@ const h = (level, text) => md.push(`${'#'.repeat(level)} ${text}`, '')
 const para = (text) => md.push(text, '')
 const list = (items) => md.push(...items.map((i) => `- ${i}`), '')
 
-h(1, `${p.name} — ${p.title}`)
+h(1, `${p.name}, ${p.title}`)
 para(p.positioning)
 list([`Location: ${p.location}`, `GitHub: ${p.links.github}`, `LinkedIn: ${p.links.linkedin}`, `Resume: ${p.resume}`])
 

@@ -30,7 +30,7 @@ describe('App', () => {
     render(<App />)
     const h1s = screen.getAllByRole('heading', { level: 1 })
     expect(h1s).toHaveLength(1)
-    expect(h1s[0]).toHaveTextContent('Prem B — AI Engineer')
+    expect(h1s[0]).toHaveTextContent('Prem B, AI Engineer')
   })
 
   it('locks page scroll while the loader shows and releases it once the loader is done', async () => {

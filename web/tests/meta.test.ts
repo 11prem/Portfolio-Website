@@ -17,7 +17,7 @@ const projectSection = (title: string) => md.match(new RegExp(`### ${title}\\n([
 describe('document head', () => {
   it('has the title and English language', () => {
     expect(html).toContain('<html lang="en">')
-    expect(html).toContain('<title>Prem B — AI Engineer</title>')
+    expect(html).toContain('<title>Prem B, AI Engineer</title>')
   })
 
   it('uses the positioning line as the description', () => {
@@ -25,7 +25,7 @@ describe('document head', () => {
   })
 
   it('has Open Graph and Twitter card tags, with a relative og:image when SITE_URL is unset', () => {
-    expect(metaContent('og:title')).toBe('Prem B — AI Engineer')
+    expect(metaContent('og:title')).toBe('Prem B, AI Engineer')
     expect(metaContent('og:description')).toBe(content.person.positioning)
     expect(metaContent('og:image')).toBe('/og.jpg')
     expect(metaContent('twitter:card')).toBe('summary_large_image')
@@ -75,5 +75,13 @@ describe('content.md mirror', () => {
       expect(projectSection(p.title)).toContain(p.story)
       expect(projectSection(p.title)).not.toContain('http')
     }
+  })
+})
+
+describe('house style', () => {
+  it('uses no em dashes anywhere a visitor or crawler reads', () => {
+    const llms = readFileSync(resolve(ROOT, 'public/llms.txt'), 'utf8')
+    for (const [where, text] of Object.entries({ content: JSON.stringify(content), html, md, llms }))
+      expect(text.includes('—'), where).toBe(false)
   })
 })

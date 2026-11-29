@@ -1,4 +1,4 @@
-# Prem B — AI Engineer
+# Prem B, AI Engineer
 
 AI engineer. I build multi-agent systems, local speech AI and the products around them.
 
@@ -11,7 +11,7 @@ AI engineer. I build multi-agent systems, local speech AI and the products aroun
 
 I’m an AI engineer at HCLTech in Chennai. Most days I’m inside agent pipelines: deciding what each model should see, how its work gets checked, and what happens when it’s wrong.
 
-Outside work I build the tools I want to exist — a meeting recorder that understands Tamil without the cloud, an expense app my friends actually use. Before all this: Google Developers and two ISRO internships, and a B.Tech in computer science.
+Outside work I build the tools I want to exist: a meeting recorder that understands Tamil without the cloud, an expense app my friends actually use. Before all this: Google Developers and two ISRO internships, and a B.Tech in computer science.
 
 ## Experience
 
@@ -49,9 +49,9 @@ Banks still run on code written decades ago, in languages few engineers write to
 
 ### MeetAssist
 
-A Windows meeting recorder that transcribes Tamil, English and Tanglish live — entirely on your own laptop.
+A Windows meeting recorder that transcribes Tamil, English and Tanglish live, entirely on your own laptop.
 
-Cloud transcription was never an option on a locked-down work laptop, and nothing local understood the way Chennai actually talks: Tamil and English in the same sentence. MeetAssist records your mic and the call’s system audio, cuts speech into utterances, and routes each one to the engine that handles it best — IndicConformer for Tamil, faster-whisper for English. Tamil and Tanglish come back as natural English, with the original always kept. An LLM is optional and only ever called when you ask for clean-up, a summary or answers about the meeting.
+Cloud transcription was never an option on a locked-down work laptop, and nothing local understood the way Chennai actually talks: Tamil and English in the same sentence. MeetAssist records your mic and the call’s system audio, cuts speech into utterances, and routes each one to the engine that handles it best: IndicConformer for Tamil, faster-whisper for English. Tamil and Tanglish come back as natural English, with the original always kept. An LLM is optional and only ever called when you ask for clean-up, a summary or answers about the meeting.
 
 **Built:**
 
@@ -88,7 +88,7 @@ First-line IT support is mostly the same twenty questions asked a thousand ways.
 
 A shared-expense app for small groups: split four ways, settle up with a confirmation, and stop arguing about who owes what.
 
-Friends, flatmates or a travelling group make a space and add expenses. Split equally, by exact amounts, by percentages or by shares — one rounding rule means no paisa is lost or invented. Everyone accepts or rejects their share, and a payment only changes a balance once the other person confirms it. Money is stored in whole minor units everywhere, so there are no floating-point surprises.
+Friends, flatmates or a travelling group make a space and add expenses. Split equally, by exact amounts, by percentages or by shares. One rounding rule means no paisa is lost or invented. Everyone accepts or rejects their share, and a payment only changes a balance once the other person confirms it. Money is stored in whole minor units everywhere, so there are no floating-point surprises.
 
 **Built:**
 
@@ -105,7 +105,7 @@ Friends, flatmates or a travelling group make a space and add expenses. Split eq
 
 ### Migration reasoning
 
-Tools that turn messy legacy migration specs into clean target mappings — rules first, an LLM only where the rules give up.
+Tools that turn messy legacy migration specs into clean target mappings: rules first, an LLM only where the rules give up.
 
 Data-migration specs arrive as sprawling spreadsheets that no two teams write the same way. These tools read them into one canonical model, apply deterministic rules, and hand only the fields the rules can’t resolve to an LLM. Every LLM answer carries a confidence score; anything below the bar goes to a person instead of into the output. A final deterministic pass validates everything, so the reasoning step can never quietly break the result.
 
@@ -113,7 +113,7 @@ Data-migration specs arrive as sprawling spreadsheets that no two teams write th
 
 An ambulance route-clearance system that tracks the vehicle live and coordinates the traffic signals ahead of it.
 
-Two Flutter apps — one for the ambulance driver, one for traffic control — share live GPS through Firebase, with Google Maps recalculating the route as the vehicle moves. The research behind it was published at IEEE in February 2025.
+Two Flutter apps, one for the ambulance driver and one for traffic control, share live GPS through Firebase, with Google Maps recalculating the route as the vehicle moves. The research behind it was published at IEEE in February 2025.
 
 **Built:**
 
