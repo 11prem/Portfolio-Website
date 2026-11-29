@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createVad, dbToLevel, demoDb, rmsDb } from '../../src/mic/vad'
+import { createVad, dbToLevel, demoDb, formatSegment, rmsDb } from '../../src/mic/vad'
 
 type Vad = ReturnType<typeof createVad>
 // Frames every `step` ms in [from, to) at one level.
@@ -118,5 +118,13 @@ describe('demoDb', () => {
     expect(vad.segments().length).toBeGreaterThanOrEqual(4) // two loops of at least two utterances
     expect(demoDb(250)).toBe(demoDb(250 + 6000))
     expect(demoDb(0)).toBeLessThan(-45)
+  })
+})
+
+describe('formatSegment', () => {
+  it('reads as start (m:ss.t) and length, in mono-friendly fixed widths', () => {
+    expect(formatSegment({ start: 2100, end: 3500 }, ' · ', 's')).toBe('0:02.1 · 1.4 s')
+    expect(formatSegment({ start: 0, end: 300 }, ' · ', 's')).toBe('0:00.0 · 0.3 s')
+    expect(formatSegment({ start: 65_900, end: 67_000 }, ' · ', 's')).toBe('1:05.9 · 1.1 s')
   })
 })

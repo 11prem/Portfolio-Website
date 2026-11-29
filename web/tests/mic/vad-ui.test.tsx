@@ -75,6 +75,7 @@ const press = async (name: string) => {
   fireEvent.click(screen.getByRole('button', { name }))
   await flush()
 }
+const word = () => document.querySelector('.mic__word')?.textContent
 const trackStops = () => mic.tracks.map((t) => t.stop.mock.calls.length)
 
 describe('MicDemo', () => {
@@ -105,17 +106,52 @@ describe('MicDemo', () => {
     expect(mic.gum).toHaveBeenCalledWith({ audio: true })
     expect(screen.getByRole('status')).toHaveTextContent('listening')
     await tick(200)
-    expect(screen.getByText(/silence · 0 segments/)).toBeInTheDocument()
+    expect(word()).toBe('silence')
+    expect(screen.getByText(/· 0 segments/)).toBeInTheDocument()
 
     mic.amp = 0.1 // -20 dBFS
     await tick(400)
-    expect(screen.getByText(/speech · 1 segment\b/)).toBeInTheDocument()
+    expect(word()).toBe('speech')
+    expect(screen.getByText(/· 1 segment\b/)).toBeInTheDocument()
     expect(getWave()).not.toBeNull()
     expect(Math.max(...getWave()!)).toBeGreaterThan(0.5)
 
     mic.amp = 0
     await tick(1000)
-    expect(screen.getByText(/silence · 1 segment\b/)).toBeInTheDocument()
+    expect(word()).toBe('silence')
+    expect(screen.getByText(/· 1 segment\b/)).toBeInTheDocument()
+  })
+
+  it('lists each speech segment with its start and length, live, and keeps the newest three', async () => {
+    render(<MicDemo />)
+    await press(copy.cta)
+    const rows = () => screen.queryAllByRole('listitem').map((li) => li.textContent)
+    expect(screen.getByRole('list', { name: copy.segments })).toBeInTheDocument()
+    expect(rows()).toEqual([])
+    mic.amp = 0.1
+    await tick(500) // speech is running: the segment is listed while it is still open
+    expect(rows()).toHaveLength(1)
+    expect(rows()[0]).toMatch(/^0:00\.\d · \d\.\d s$/)
+    for (let i = 0; i < 5; i++) {
+      mic.amp = 0
+      await tick(700)
+      mic.amp = 0.1
+      await tick(500)
+    }
+    expect(rows()).toHaveLength(3)
+    expect(screen.getByText(/· 6 segments/)).toBeInTheDocument() // the status line counts them all
+    expect(rows().at(-1)).toMatch(/^0:0[3-9]\.\d · \d\.\d s$/) // the newest is last
+  })
+
+  it('draws a level meter that follows the signal', async () => {
+    render(<MicDemo />)
+    await press(copy.cta)
+    const bars = () => [...document.querySelectorAll<HTMLElement>('.mic__meter span')].map((b) => b.style.transform)
+    expect(bars()).toHaveLength(28)
+    mic.amp = 0.1
+    await tick(200)
+    expect(bars().at(-1)).toBe('scaleY(0.8)') // -20 dBFS on the -60..-10 scale
+    expect(bars()[0]).toBe('scaleY(0.06)') // the oldest is still the floor
   })
 
   it('samples at most 30 times a second', async () => {
@@ -188,7 +224,8 @@ describe('MicDemo', () => {
     expect(mic.contexts).toBe(0)
 
     await tick(1500) // the demo signal's first utterance
-    expect(screen.getByText(/speech · 1 segment\b/)).toBeInTheDocument()
+    expect(word()).toBe('speech')
+    expect(screen.getByText(/· 1 segment\b/)).toBeInTheDocument()
     expect(getWave()).not.toBeNull()
     await tick(6000)
     expect(screen.getByText(/segments\b/)).toBeInTheDocument() // it keeps looping
@@ -200,7 +237,8 @@ describe('MicDemo', () => {
     await press(copy.cta)
     expect(screen.getByText(copy.unavailable)).toBeVisible()
     await tick(1500)
-    expect(screen.getByText(/speech · 1 segment\b/)).toBeInTheDocument()
+    expect(word()).toBe('speech')
+    expect(screen.getByText(/· 1 segment\b/)).toBeInTheDocument()
   })
 
   it('without getUserMedia it is unsupported and shows the demo signal', async () => {

@@ -35,6 +35,13 @@ export function createVad({ threshold = -45, hangoverMs = 300, minSpeechMs = 120
   }
 }
 
+/** "0:02.1 · 1.4 s": where a segment starts (m:ss.t from the demo's start) and how long it runs. `sep` goes between them, `unit` after the length. */
+export function formatSegment({ start, end }: Segment, sep: string, unit: string): string {
+  const tenths = Math.floor(start / 100)
+  const s = ((tenths % 600) / 10).toFixed(1).padStart(4, '0')
+  return `${Math.floor(tenths / 600)}:${s}${sep}${((end - start) / 1000).toFixed(1)} ${unit}`
+}
+
 /** RMS level of a block of samples in dBFS, floored at -100 so digital silence stays a finite number. */
 export function rmsDb(samples: Float32Array): number {
   let sum = 0
