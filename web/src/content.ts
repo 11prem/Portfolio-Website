@@ -218,6 +218,8 @@ export const content: Content = {
 
   languages: ['Tamil (native)', 'English (fluent)', 'Hindi (proficient)', 'Japanese (basic)'],
 
+  reel: { webm: '/video/reel-16x9.webm', mp4: '/video/reel-16x9.mp4', poster: '/video/reel-poster.jpg', label: 'Showreel' },
+
   chapters: {
     search: {
       kicker: 'In-browser semantic search',
