@@ -1,4 +1,7 @@
 /* Shared by every fixed piece of chrome so they sit on one margin. */
 :root {
   --gutter: clamp(var(--s-4), 4vw, var(--s-7));
+  /* The desktop chapter rail's width (label, gap and tick). ChapterRail.css sizes it; chapters.css keeps text this far, plus a step, from the edge. */
+  --rail-w: 7.5rem;
+  --rail-clear: calc(var(--gutter) + var(--rail-w) + var(--s-5));
 }

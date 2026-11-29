@@ -68,6 +68,20 @@
   }
 }
 
+/* Scrolling down: the links step aside (the wordmark stays). Focus anywhere in the bar brings them back, so a keyboard user never meets an invisible link. */
+.nav nav {
+  transition:
+    opacity var(--dur-short) var(--ease-out),
+    transform var(--dur-short) var(--ease-out);
+}
+.nav[data-away]:not(:focus-within) nav {
+  opacity: 0;
+  transform: translateY(calc(var(--s-2) * -1));
+}
+.nav[data-away]:not(:focus-within) nav a {
+  pointer-events: none; /* .nav a sets auto so the links catch the pointer over the transparent strip */
+}
+
 @media (max-width: 359px) {
   .nav__work {
     display: none;
@@ -75,6 +89,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .nav nav {
+    transition: none !important;
+  }
   .nav a,
   .nav ul a::after {
     transition-duration: var(--dur-micro);

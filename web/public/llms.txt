@@ -1,6 +1,6 @@
 # Prem B
 
-> AI engineer. I build multi-agent systems, local speech AI and the products around them.
+> I build multi-agent systems, local speech AI and the products around them.
 
 ## Profile
 

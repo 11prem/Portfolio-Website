@@ -6,7 +6,7 @@ export const content: Content = {
     name: 'Prem B',
     title: 'AI Engineer',
     positioning:
-      'AI engineer. I build multi-agent systems, local speech AI and the products around them.',
+      'I build multi-agent systems, local speech AI and the products around them.',
     location: 'Chennai, India',
     email: 'prem112004@gmail.com',
     links: {

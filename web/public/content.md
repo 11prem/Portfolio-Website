@@ -1,6 +1,6 @@
 # Prem B, AI Engineer
 
-AI engineer. I build multi-agent systems, local speech AI and the products around them.
+I build multi-agent systems, local speech AI and the products around them.
 
 - Location: Chennai, India
 - GitHub: https://github.com/11prem

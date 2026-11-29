@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const scrollTo = vi.fn()
@@ -63,5 +63,32 @@ describe('Nav', () => {
     document.removeEventListener('click', spy)
     expect(prevented).toEqual([false, false])
     expect(scrollTo).not.toHaveBeenCalled()
+  })
+})
+
+describe('Nav on scroll', () => {
+  const scrollTo = (y: number) => {
+    Object.defineProperty(window, 'scrollY', { value: y, configurable: true })
+    act(() => void fireEvent.scroll(window))
+  }
+  beforeEach(() => scrollTo(0))
+  afterEach(() => Reflect.deleteProperty(window, 'scrollY'))
+
+  it('steps the links aside while scrolling down, and brings them back on scroll up or at the top', () => {
+    render(<Nav />)
+    const header = screen.getByRole('banner')
+    expect(header).not.toHaveAttribute('data-away')
+    scrollTo(60)
+    expect(header).not.toHaveAttribute('data-away') // still near the top
+    scrollTo(400)
+    expect(header).toHaveAttribute('data-away')
+    scrollTo(402)
+    expect(header).toHaveAttribute('data-away') // a nudge is not a direction
+    scrollTo(300)
+    expect(header).not.toHaveAttribute('data-away') // up
+    scrollTo(900)
+    expect(header).toHaveAttribute('data-away')
+    scrollTo(40)
+    expect(header).not.toHaveAttribute('data-away') // the top
   })
 })

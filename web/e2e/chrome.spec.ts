@@ -53,3 +53,35 @@ for (const width of WIDTHS) {
     expect(await findOverflow(page), 'nothing wider than the viewport').toEqual([])
   })
 }
+
+test('the nav links step aside on scroll down, return on scroll up, and always show for keyboard focus', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/')
+  await loaded(page)
+  const links = page.locator('header nav')
+  await expect(links).toHaveCSS('opacity', '1')
+  await page.mouse.wheel(0, 700)
+  await expect(links).toHaveCSS('opacity', '0')
+  await expect(page.locator('header .nav__mark')).toBeVisible() // the wordmark stays
+  expect(await page.locator('header nav a').first().evaluate((a) => getComputedStyle(a).pointerEvents)).toBe('none')
+  await page.mouse.wheel(0, -200)
+  await expect(links).toHaveCSS('opacity', '1')
+  await page.mouse.wheel(0, 700)
+  await expect(links).toHaveCSS('opacity', '0')
+  await page.locator('header nav a').first().focus() // a keyboard user lands on a link: the bar is back
+  await expect(links).toHaveCSS('opacity', '1')
+})
+
+test('at 1440 nothing in a chapter runs into the rail', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/')
+  await loaded(page)
+  const { rail, rights } = await page.evaluate(() => {
+    const rail = document.querySelector('.rail')!.getBoundingClientRect()
+    const railLeft = [...document.querySelectorAll('.rail__link')].reduce((m, a) => Math.min(m, a.getBoundingClientRect().left), Infinity)
+    const sels = ['.contact__email', '.earlier .rows', '#agents .card__body', '#uomi .card__body', '#meetassist .card__body', '.intro__meta']
+    return { rail: { width: rail.width, left: railLeft }, rights: sels.map((s) => [s, document.querySelector(s)!.getBoundingClientRect().right] as const) }
+  })
+  expect(rail.width, 'the rail is exactly the token it is reserved by').toBeCloseTo(7.5 * 16, 0)
+  for (const [sel, right] of rights) expect(right, `${sel} ends clear of the rail labels`).toBeLessThanOrEqual(rail.left - 16)
+})
