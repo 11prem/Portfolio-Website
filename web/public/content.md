@@ -124,6 +124,7 @@ Two Flutter apps, one for the ambulance driver and one for traffic control, shar
 **Stack:** Flutter, Firebase, Node.js, Google Maps API
 
 - [Source on GitHub](https://github.com/11prem/AARCS-AMBULANCE)
+- [IEEE paper](https://doi.org/10.1109/PuneCon67554.2025.11379203)
 
 ### Robotic arm, reinforcement learning
 

@@ -174,7 +174,10 @@ export const content: Content = {
         'Firebase backend with role-based access',
       ],
       stack: ['Flutter', 'Firebase', 'Node.js', 'Google Maps API'],
-      links: [{ label: 'Source on GitHub', href: 'https://github.com/11prem/AARCS-AMBULANCE' }],
+      links: [
+        { label: 'Source on GitHub', href: 'https://github.com/11prem/AARCS-AMBULANCE' },
+        { label: 'IEEE paper', href: 'https://doi.org/10.1109/PuneCon67554.2025.11379203' },
+      ],
     },
     {
       id: 'robotarm',
