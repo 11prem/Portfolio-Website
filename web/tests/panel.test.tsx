@@ -103,6 +103,16 @@ describe('project panel', () => {
     expect(d.querySelectorAll('a, video')).toHaveLength(0)
   })
 
+  it('an NDA panel is typography only: title, summary, story, what I built, stack, and no image at all', async () => {
+    render(<Harness />)
+    fireEvent.click(screen.getByRole('button', { name: 'Open agents' }))
+    const d = await screen.findByRole('dialog')
+    expect(d.querySelectorAll('img, picture, video, canvas')).toHaveLength(0)
+    expect(within(d).getByRole('heading', { level: 2 })).toBeInTheDocument()
+    expect(within(d).getByRole('heading', { name: 'What I built' })).toBeInTheDocument()
+    expect(within(d).getByRole('heading', { name: 'Stack' })).toBeInTheDocument()
+  })
+
   it('a public panel shows its links', async () => {
     render(<Harness />)
     fireEvent.click(screen.getByRole('button', { name: 'Open UOMi' }))

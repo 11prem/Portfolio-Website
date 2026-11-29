@@ -21,7 +21,7 @@ export const CHAPTER_OF: Record<ProjectId, ChapterId> = {
 
 const EASE = [0.16, 1, 0.3, 1] as const
 const hide = (e: SyntheticEvent<HTMLImageElement>) => {
-  e.currentTarget.hidden = true // missing still or screenshot: show nothing rather than a broken image
+  e.currentTarget.hidden = true // missing screenshot: show nothing rather than a broken image
 }
 const n2 = (i: number) => String(i + 1).padStart(2, '0')
 
@@ -80,9 +80,8 @@ function Sheet({ project, onClose }: { project: Project; onClose: () => void }) 
         </h2>
         <p className="panel__summary">{summary}</p>
 
-        {nda ? (
-          <img className="panel__still" src={`/stills/${id}.webp`} alt="" loading="lazy" onError={hide} />
-        ) : (
+        {/* An NDA project is typography only: no still, no footage, no screenshots. */}
+        {!nda && (
           <>
             {project.video && (
               <LoopVideo className="panel__media panel__video" controls sources={project.video} poster={project.video.poster} label={project.video.label} />
