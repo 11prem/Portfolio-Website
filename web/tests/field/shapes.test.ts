@@ -147,3 +147,19 @@ describe('wordmarkShape', () => {
     expect(Array.from(a)).toEqual(Array.from(b))
   })
 })
+
+describe('gridShape free range', () => {
+  const xs = (s: Shape) => Array.from({ length: s.length / 3 }, (_, i) => s[i * 3])
+  it('puts crosses only in the columns inside the range, and fills the box without one', () => {
+    const arm = 0.06 // a cross is at most this far from its column
+    expect(Math.max(...xs(gridShape(N, 2, [-0.5, 1.6])).map(Math.abs))).toBeLessThanOrEqual(arm)
+    expect(Math.min(...xs(gridShape(N, 2, [1, 5])))).toBeGreaterThanOrEqual(2 - arm) // the x = 2 and 4 columns
+    const all = xs(gridShape(N, 2))
+    expect(Math.max(...all) - Math.min(...all)).toBeGreaterThan(10)
+  })
+
+  it('uses the column nearest the middle when the range falls between columns', () => {
+    const s = xs(gridShape(N, 2, [0.4, 0.6]))
+    expect(Math.max(...s.map((x) => Math.abs(x - 2 * Math.round(0.5 / 2))))).toBeLessThanOrEqual(0.06)
+  })
+})

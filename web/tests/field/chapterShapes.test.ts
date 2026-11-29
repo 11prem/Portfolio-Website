@@ -102,3 +102,27 @@ describe('layoutFor', () => {
     expect(layoutFor({ width: 320, height: 640 }).spread).toBeGreaterThan(phone.spread)
   })
 })
+
+describe('grid chapters keep their crosses out of the text', () => {
+  const xs = (s: Float32Array) => Array.from({ length: s.length / 3 }, (_, i) => s[i * 3])
+  const span = (id: 'earlier' | 'about', view: { width: number; height: number }) => {
+    const s = buildChapterShapes(N, content, undefined, { view, sampler: fakeSampler })[id]
+    return [Math.min(...xs(s)), Math.max(...xs(s))]
+  }
+
+  it('on a wide screen: only the column between the title and the rows, and between the bio and the portrait', () => {
+    const { ppu } = layoutFor(DESKTOP)
+    const px = (x: number) => DESKTOP.width / 2 + x * ppu // world x -> px across the viewport
+    const [elo, ehi] = span('earlier', DESKTOP)
+    expect(px(elo)).toBeGreaterThanOrEqual(DESKTOP.width * 0.22 - 5)
+    expect(px(ehi)).toBeLessThanOrEqual(DESKTOP.width * 0.37 + 5)
+    const [alo, ahi] = span('about', DESKTOP)
+    expect(px(alo)).toBeGreaterThanOrEqual(DESKTOP.width * 0.49 - 5)
+    expect(px(ahi)).toBeLessThanOrEqual(DESKTOP.width * 0.58 + 5)
+  })
+
+  it('on a phone there is no free column, so the grid keeps its full width (the text halo covers it)', () => {
+    const [lo, hi] = span('about', PHONE)
+    expect(hi - lo).toBeGreaterThan(4)
+  })
+})

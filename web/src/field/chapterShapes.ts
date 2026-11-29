@@ -133,6 +133,10 @@ export function buildChapterShapes(
   const halfH = portrait ? layout.halfH : BOX[1]
   const build = (p: Place, make: () => Shape, limY = halfH) => place(withSpread(spread / (p.k ?? 1), make), p, halfW, limY)
   const pick = <T,>(wide: T, tall: T) => (portrait ? tall : wide)
+  // The grid chapters' crosses stand only in the columns their text leaves free: shares of the width, in world x (a wide
+  // layout maps the viewport 1:1, k = 1). Below 1024 wide the text runs edge to edge, so there is no column; the text's halo (chapters.css) covers it.
+  const free = (lo: number, hi: number): [number, number] | undefined =>
+    portrait || view.width < 1024 ? undefined : [((lo - 0.5) * view.width) / layout.ppu, ((hi - 0.5) * view.width) / layout.ppu]
   const up = portrait ? liftFor(view, layout) : 0
 
   const { name, title } = content.person
@@ -152,8 +156,8 @@ export function buildChapterShapes(
       layout.halfH, // a wide window of short aspect has more room than the BOX
     ),
     migration: build(pick({ k: 0.5, dx: 2.6 }, { k: 0.55, dy: up }), () => latticeShape(n, 6, 7)),
-    earlier: build(pick({}, { k: 0.56 }), () => gridShape(n, pick(1.2, 1.2 / 0.56))),
-    about: build(pick({}, { k: 0.56 }), () => gridShape(n, pick(2, 2 / 0.56))),
+    earlier: build(pick({}, { k: 0.56 }), () => gridShape(n, pick(1.2, 1.2 / 0.56), free(0.22, 0.37))), // between the sticky title and the rows
+    about: build(pick({}, { k: 0.56 }), () => gridShape(n, pick(2, 2 / 0.56), free(0.49, 0.58))), // between the bio and the portrait
     contact: build(pick({}, { k: 0.56 }), () => horizonShape(n)),
   }
 }
