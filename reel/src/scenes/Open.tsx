@@ -18,7 +18,7 @@ export const Open: React.FC = () => {
         <MaskLine at={beat(6)} style={{ ...mono(portrait ? 24 : 21), marginBottom: portrait ? 28 : 22 }}>
           {content.person.location}
         </MaskLine>
-        <MaskLine at={beat(6) + 4}>
+        <MaskLine at={beat(6) + 4} style={{ fontSize: portrait ? 52 : 44 }}>
           <p
             style={{
               margin: 0,

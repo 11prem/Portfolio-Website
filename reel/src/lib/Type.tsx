@@ -5,13 +5,19 @@ import { expoOut } from './beat'
 
 const REVEAL = 18 // 0.6 s line-mask reveal, as on the site
 
-/** One line revealed by mask: the text rises out of its own box with expo-out. */
+/**
+ * One line revealed by mask: the text rises out of its own box with expo-out. The mask extends 0.25em below the
+ * line box (and gives it back with a negative margin) so descenders are never clipped; set fontSize on `style`
+ * when the child sets its own, so the em matches.
+ */
 export const MaskLine: React.FC<{ at: number; children: ReactNode; style?: CSSProperties }> = ({ at, children, style }) => {
   const f = useCurrentFrame()
   const t = interpolate(f, [at, at + REVEAL], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: expoOut })
   return (
-    <div style={{ overflow: 'hidden', paddingBottom: '0.08em', ...style }}>
-      <div style={{ transform: `translateY(${(1 - t) * 105}%)` }}>{children}</div>
+    <div style={style}>
+      <div style={{ overflow: 'hidden', paddingBottom: '0.25em', marginBottom: '-0.25em' }}>
+        <div style={{ transform: `translateY(calc(${1 - t} * (100% + 0.3em)))` }}>{children}</div>
+      </div>
     </div>
   )
 }
@@ -26,7 +32,7 @@ export const Title: React.FC<{ lines: string[]; at: number; size: number; style?
         fontWeight: 760,
         fontSize: size,
         lineHeight: 0.88,
-        letterSpacing: '-0.045em',
+        letterSpacing: '-0.025em',
         color: C.ink,
         ...style,
       }}
@@ -34,7 +40,7 @@ export const Title: React.FC<{ lines: string[]; at: number; size: number; style?
       {lines.map((line) => (
         <div key={line} style={{ display: 'flex', gap: '0.24em', flexWrap: 'nowrap' }}>
           {line.split(' ').map((word) => (
-            <MaskLine key={word} at={at + 3 * w++} style={{ flexShrink: 0, paddingRight: '0.06em', marginRight: '-0.06em' }}>
+            <MaskLine key={word} at={at + 3 * w++} style={{ flexShrink: 0, paddingRight: '0.14em', marginRight: '-0.14em' }}>
               {word}
             </MaskLine>
           ))}
@@ -62,7 +68,7 @@ export const Kicker: React.FC<{ index: string; text: string; chapter: ChapterId;
   at,
   size,
 }) => (
-  <MaskLine at={at}>
+  <MaskLine at={at} style={{ fontSize: size }}>
     <div style={{ ...mono(size), display: 'flex', alignItems: 'center', gap: size * 0.9 }}>
       <span style={{ color: ACCENT[chapter] }}>{index}</span>
       <span>{text}</span>

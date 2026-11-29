@@ -27,7 +27,7 @@ export const Chapter: React.FC<Props> = ({ chapter, index, kicker, title, summar
       <Kicker index={index} text={kicker} chapter={chapter} at={2} size={portrait ? 24 : 21} />
       <Title lines={split(title)} at={5} size={portrait ? 136 : 164} style={{ marginTop: portrait ? 34 : 30 }} />
       {summary && (
-        <MaskLine at={beat(2)} style={{ marginTop: portrait ? 40 : 34 }}>
+        <MaskLine at={beat(2)} style={{ marginTop: portrait ? 40 : 34, fontSize: portrait ? 36 : 29 }}>
           <p
             style={{
               margin: 0,
