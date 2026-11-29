@@ -12,13 +12,13 @@ const SPRING = { type: 'spring', stiffness: 140, damping: 11 } as const
 /** Degrees of tilt for a drag of `px` pixels, held to ±18. */
 export const tiltFor = (px: number): number => Math.max(-MAX_TILT, Math.min(MAX_TILT, px * DEG_PER_PX))
 
-type Props = { src: Pick<VideoAsset, 'webm' | 'mp4'>; poster: string; label?: string }
+type Props = { src: Pick<VideoAsset, 'webm' | 'mp4'>; poster: string; label?: string; paused?: boolean }
 
 /**
  * A looping screen recording on a rounded plane that tilts rigidly (CSS 3D) while it is dragged and springs back on
  * release. No frame, shadow or glow: the mask is the only shape. Reduced motion: the poster, still.
  */
-export default function VideoScreen({ src, poster, label = '' }: Props) {
+export default function VideoScreen({ src, poster, label = '', paused }: Props) {
   const reduced = usePrefersReducedMotion()
   const rotateX = useMotionValue(0)
   const rotateY = useMotionValue(0)
@@ -54,7 +54,7 @@ export default function VideoScreen({ src, poster, label = '' }: Props) {
       onPointerUp={release}
       onPointerCancel={release}
     >
-      <LoopVideo className="screen__video" sources={src} poster={poster} label={label} />
+      <LoopVideo className="screen__video" sources={src} poster={poster} label={label} paused={paused} />
     </motion.div>
   )
 }

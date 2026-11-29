@@ -36,6 +36,16 @@ describe('Static', () => {
     expect(imgs()[0].parentElement?.localName).toBe('picture')
   })
 
+  it('preloads the intro still, the portrait one by media, as soon as the fallback mounts', () => {
+    setBounds(ORDER.map((id, i) => ({ id, start: i * 1000, end: (i + 1) * 1000 })))
+    render(<Static />)
+    const preloads = [...document.head.querySelectorAll('link[rel="preload"][as="image"]')].map((l) => [l.getAttribute('href'), l.getAttribute('media')])
+    expect(preloads).toEqual([
+      ['/stills/intro-portrait.webp', '(orientation: portrait)'],
+      ['/stills/intro.webp', '(orientation: landscape)'],
+    ])
+  })
+
   it('marks the film data-wordmark only when the intro still fails to load (chapters.css then restores the DOM wordmark)', () => {
     setBounds(ORDER.map((id, i) => ({ id, start: i * 1000, end: (i + 1) * 1000 })))
     render(<Static />)

@@ -14,12 +14,14 @@ import Clock from './chrome/Clock'
 import Loader from './chrome/Loader'
 import Nav from './chrome/Nav'
 import FieldLayer, { loadProgress, type FieldStatus } from './field/FieldLayer'
-import ProjectPanel from './panel/ProjectPanel'
 import MicDemo from './mic/MicDemo'
 import { usePanelRoute } from './panel/usePanelRoute'
 import { lockScroll } from './scroll/useSmoothScroll'
 import { useProgress } from './state/progress'
 import { ReelLoop } from './video/Reel'
+
+// Nothing paints the panel before a click, so it (and the motion library it shares with VideoScreen) stays out of the entry chunk.
+const ProjectPanel = lazy(() => import('./panel/ProjectPanel'))
 
 // Dev-only field review page; the DEV guard lets production builds drop the import entirely.
 const FieldDebug =
@@ -66,9 +68,13 @@ function Site() {
   const field = reduced ? 'off' : fieldStatus // reduced motion: no field at all, so its chunk is never imported
   const [loading, setLoading] = useState(true)
   const { openId, open, close } = usePanelRoute()
+  const panelOpen = openId !== null
   const main = useRef<HTMLElement>(null)
   useChapterBounds(main)
   useEffect(() => (loading ? lockScroll() : undefined), [loading])
+  useEffect(() => {
+    if (!loading) void import('./panel/ProjectPanel') // a few KB: fetched once the curtain is up so the first click doesn't wait on the network
+  }, [loading])
 
   return (
     <>
@@ -80,17 +86,19 @@ function Site() {
       <ClockSlot />
       <main ref={main} data-field={field}>
         <Intro />
-        <ProjectChapter id="agents" bias="left" onOpen={open} />
-        <ProjectChapter id="meetassist" bias="right" onOpen={open} slot={<div className="slot" data-slot="mic"><MicDemo /></div>} />
+        <ProjectChapter id="agents" bias="left" onOpen={open} paused={panelOpen} />
+        <ProjectChapter id="meetassist" bias="right" onOpen={open} paused={panelOpen} slot={<div className="slot" data-slot="mic"><MicDemo /></div>} />
         <Search onOpen={open} />
-        <ProjectChapter id="uomi" bias="right" onOpen={open} />
-        <ProjectChapter id="migration" bias="left" onOpen={open} />
+        <ProjectChapter id="uomi" bias="right" onOpen={open} paused={panelOpen} />
+        <ProjectChapter id="migration" bias="left" onOpen={open} paused={panelOpen} />
         <Earlier onOpen={open} />
         <About />
         <ReelLoop />
         <Contact />
       </main>
-      <ProjectPanel id={openId} onClose={close} />
+      <Suspense fallback={null}>
+        <ProjectPanel id={openId} onClose={close} />
+      </Suspense>
     </>
   )
 }

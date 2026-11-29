@@ -36,11 +36,11 @@ describe('App', () => {
   it('locks page scroll while the loader shows and releases it once the loader is done', async () => {
     render(<App />)
     expect(document.documentElement.style.overflow).toBe('hidden')
-    await waitFor(() => expect(screen.queryByRole('progressbar', { name: 'Loading' })).toBeNull(), { timeout: 3000 })
+    await waitFor(() => expect(screen.queryByRole('progressbar', { name: 'Loading' })).toBeNull(), { timeout: 10_000 })
     // The loader leaves the DOM in one commit; the lock is released by an effect cleanup React runs just after it.
     // Reading the style at the instant the node disappears races that cleanup, so wait for the release itself.
     await waitFor(() => expect(document.documentElement.style.overflow).toBe(''))
-  })
+  }, 20_000) // the loader's 700 ms wipe stretches under a loaded parallel run
 
   it('marks the field as off when WebGL is unavailable', async () => {
     render(<App />)
@@ -51,9 +51,9 @@ describe('App', () => {
     render(<App />)
     const agents = document.getElementById('agents')!
     fireEvent.click(within(agents).getByRole('button', { name: /open project/i }))
-    const d = await screen.findByRole('dialog')
+    const d = await screen.findByRole('dialog', {}, { timeout: 10_000 }) // lazy chunk: motion transforms on first import
     expect(within(d).getByRole('heading', { name: 'Multi-agent code generation' })).toBeInTheDocument()
-  })
+  }, 20_000)
 
   it('never shows the AARCS illustration or links on NDA chapters', () => {
     render(<App />)

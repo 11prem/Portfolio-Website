@@ -9,6 +9,8 @@ import './static.css'
  * Only visited chapters (and the next one, so it is ready) are mounted: lazy images in a fixed stack would all load at once.
  * Portrait screens get the 900x1600 `<id>-portrait.webp` instead of a centre crop of the landscape still.
  * The intro still carries the big wordmark; if it fails to load, `data-wordmark` lets chapters.css bring it back in the DOM.
+ * Both intro files are preloaded (React hoists the links into <head>), the one the screen's orientation selects by media,
+ * so the first frame is not queued behind the rest of the page on a slow network.
  */
 export default function Static() {
   const { active } = useProgress()
@@ -17,6 +19,8 @@ export default function Static() {
   mounted.current.add(active).add(ORDER[ORDER.indexOf(active) + 1] ?? active)
   return (
     <div className="static" aria-hidden="true" data-wordmark={introFailed || undefined}>
+      <link rel="preload" as="image" href="/stills/intro-portrait.webp" media="(orientation: portrait)" fetchPriority="high" />
+      <link rel="preload" as="image" href="/stills/intro.webp" media="(orientation: landscape)" fetchPriority="high" />
       {ORDER.filter((id) => mounted.current.has(id)).map((id) => (
         <picture key={id}>
           <source media="(orientation: portrait)" srcSet={`/stills/${id}-portrait.webp`} />

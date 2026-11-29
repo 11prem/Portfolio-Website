@@ -9,10 +9,12 @@ type Props = {
   className?: string
   /** Always shown where the video is the content itself (the panel); reduced motion shows them regardless. */
   controls?: boolean
+  /** Held paused whatever is on screen (a project panel is open over it). */
+  paused?: boolean
 }
 
-/** A silent loop that plays only while a quarter of it is on screen and the tab is visible. webm first, mp4 as the fallback. */
-export default function LoopVideo({ sources, poster, label, className, controls }: Props) {
+/** A silent loop that plays only while a quarter of it is on screen, the tab is visible and it is not `paused`. webm first, mp4 as the fallback. */
+export default function LoopVideo({ sources, poster, label, className, controls, paused }: Props) {
   const ref = useRef<HTMLVideoElement>(null)
   const reduced = usePrefersReducedMotion()
 
@@ -21,7 +23,7 @@ export default function LoopVideo({ sources, poster, label, className, controls 
     if (!v || reduced || typeof IntersectionObserver === 'undefined') return
     let seen = false
     const sync = () => {
-      if (seen && !document.hidden) void v.play()?.catch(() => {}) // autoplay policy may refuse; the poster stays
+      if (seen && !document.hidden && !paused) void v.play()?.catch(() => {}) // autoplay policy may refuse; the poster stays
       else v.pause()
     }
     const io = new IntersectionObserver(
@@ -38,7 +40,7 @@ export default function LoopVideo({ sources, poster, label, className, controls 
       document.removeEventListener('visibilitychange', sync)
       v.pause()
     }
-  }, [reduced])
+  }, [reduced, paused])
 
   return (
     <video

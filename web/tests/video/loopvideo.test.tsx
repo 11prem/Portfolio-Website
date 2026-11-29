@@ -75,6 +75,18 @@ describe('LoopVideo', () => {
     expect(pause).toHaveBeenCalled()
   })
 
+  it('stays paused while the paused prop is set, and plays again once it is released and still on screen', () => {
+    const { rerender } = render(<LoopVideo sources={sources} poster="p" label="Demo" paused />)
+    see(true)
+    expect(play).not.toHaveBeenCalled()
+    rerender(<LoopVideo sources={sources} poster="p" label="Demo" />)
+    observers.at(-1)!.cb([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver)
+    expect(play).toHaveBeenCalledTimes(1)
+    pause.mockClear()
+    rerender(<LoopVideo sources={sources} poster="p" label="Demo" paused />)
+    expect(pause).toHaveBeenCalled()
+  })
+
   it('does not play before it is visible', () => {
     render(<LoopVideo sources={sources} poster="p" label="Demo" />)
     expect(play).not.toHaveBeenCalled()
