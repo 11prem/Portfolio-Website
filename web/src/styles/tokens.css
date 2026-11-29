@@ -1,0 +1,55 @@
+:root {
+  /* colour: OKLCH only */
+  --c-base: oklch(14% 0.01 50);
+  --c-base-2: oklch(18% 0.012 50);
+  --c-ink: oklch(94% 0.012 80);
+  --c-ink-dim: oklch(70% 0.012 70);
+  --c-rule: oklch(94% 0.012 80 / 0.14);
+  --c-accent: oklch(94% 0.012 80);
+  --c-focus: oklch(85% 0.15 95);
+
+  /* type families (@fontsource-variable names) */
+  --f-display: 'Host Grotesk Variable', system-ui, sans-serif;
+  --f-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+
+  /* motion */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.87, 0, 0.13, 1);
+  --dur-micro: 120ms;
+  --dur-short: 220ms;
+  --dur-long: 600ms;
+  --dur-chapter: 1200ms;
+
+  /* spacing, 4px base */
+  --s-1: 0.25rem;
+  --s-2: 0.5rem;
+  --s-3: 0.75rem;
+  --s-4: 1rem;
+  --s-5: 1.5rem;
+  --s-6: 2rem;
+  --s-7: 3rem;
+  --s-8: 4rem;
+  --s-9: 6rem;
+  --s-10: 8rem;
+
+  /* type scale */
+  --t-mono: 0.75rem;
+  --t-small: 0.875rem;
+  --t-body: 1rem;
+  --t-lead: clamp(1.125rem, 1.2vw + 0.8rem, 1.5rem);
+  --t-h3: clamp(1.5rem, 2vw + 1rem, 2.25rem);
+  --t-h2: clamp(2.25rem, 5vw + 1rem, 5rem);
+  --t-h1: clamp(3rem, 9vw, 9rem);
+  --t-wordmark: clamp(4rem, 19vw, 22rem);
+}
+
+/* per-chapter accent, set by the chapter wrapper */
+[data-chapter='intro'] { --c-accent: oklch(94% 0.012 80); }
+[data-chapter='agents'] { --c-accent: oklch(78% 0.16 65); }
+[data-chapter='meetassist'] { --c-accent: oklch(80% 0.17 150); }
+[data-chapter='search'] { --c-accent: oklch(82% 0.11 210); }
+[data-chapter='uomi'] { --c-accent: oklch(90% 0.03 75); }
+[data-chapter='migration'] { --c-accent: oklch(64% 0.15 40); }
+[data-chapter='earlier'] { --c-accent: oklch(70% 0.01 60); }
+[data-chapter='about'] { --c-accent: oklch(70% 0.01 60); }
+[data-chapter='contact'] { --c-accent: oklch(64% 0.15 40); }

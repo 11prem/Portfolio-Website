@@ -82,3 +82,20 @@ android-sdk/
 .env
 backend/.env
 frontend/.env
+
+# Redesign (web/, reel/)
+web/node_modules
+web/dist
+web/test-results
+web/playwright-report
+web/public/sitemap.xml
+reel/node_modules
+reel/out
+**/nda-blocklist.local.txt
+
+# Capture tooling (capture/)
+capture/node_modules
+capture/out
+
+# Raw personal photos: never commit
+frontend/public/my images/

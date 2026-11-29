@@ -1,0 +1,39 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scrollbar-gutter: stable; /* keeps the width when the scroll lock hides the scrollbar */
+}
+
+html,
+body {
+  overflow-x: clip;
+  background: var(--c-base);
+  color: var(--c-ink);
+}
+
+body {
+  margin: 0;
+  font-family: var(--f-display);
+  font-size: var(--t-body);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  text-size-adjust: 100%;
+}
+
+:focus-visible {
+  outline: 2px solid var(--c-focus);
+  outline-offset: 3px;
+}
+
+/* Reduced motion: whatever still transitions does so in a blink (<= 150 ms). */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: var(--dur-micro) !important;
+  }
+}

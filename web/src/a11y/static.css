@@ -1,0 +1,25 @@
+/* The film without the field: one still per chapter, fixed behind the chapters' text. */
+.static {
+  position: fixed;
+  inset: 0;
+  z-index: 0; /* under main (1) */
+  pointer-events: none;
+}
+.static__img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover; /* 16:9 stills, cropped centrally on portrait screens */
+  opacity: 0;
+  transition: opacity var(--dur-micro) var(--ease-out); /* <= 150 ms, also under reduced motion */
+}
+.static__img[data-on] {
+  opacity: 1;
+}
+/* Portrait stills are 9:16; phones are narrower, so contain keeps the wordmark whole (ground colour fills the rest). */
+@media (orientation: portrait) {
+  .static__img {
+    object-fit: contain;
+  }
+}

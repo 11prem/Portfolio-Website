@@ -1,0 +1,36 @@
+.loader {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: var(--c-base);
+  clip-path: inset(0);
+  transition: clip-path var(--exit) var(--ease-out);
+}
+
+/* The curtain is the page's own ground on purpose: nothing flashes on mount, and the wipe reads
+   through the content it uncovers. It drops toward the counter, so the number is the last thing
+   covered. A clipped layer also stops catching pointer events, so the page is usable at once. */
+.loader[data-leaving] {
+  clip-path: inset(100% 0 0 0);
+}
+
+/* Same slot, face and size as the live clock: the counter hands over to the time. */
+.loader__count {
+  position: absolute;
+  left: var(--gutter);
+  bottom: var(--gutter);
+  font: 400 var(--t-mono) / 1 var(--f-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  color: var(--c-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loader {
+    transition: opacity var(--exit) linear;
+  }
+  .loader[data-leaving] {
+    clip-path: inset(0);
+    opacity: 0;
+  }
+}

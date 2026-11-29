@@ -1,0 +1,117 @@
+/* Video: every surface is flat, masked and token-coloured. No frame, shadow, glow or fill. */
+
+/*
+ * The screen plane: the rounded mask is its only shape. Its slot (--ar, --sr: useScreenBox) gives it the recording's own
+ * ratio and the field's corner radius, so contain crops nothing; the fallbacks are for a plane outside a slot.
+ */
+.screen {
+  display: block;
+  width: 100%;
+  aspect-ratio: var(--ar, 780 / 1688);
+  border-radius: var(--sr, var(--s-5));
+  object-fit: contain; /* the poster img; the video carries its own below */
+  overflow: clip;
+  background: var(--c-base-2);
+  cursor: grab;
+  touch-action: pan-y; /* a vertical swipe still scrolls the page; the tilt follows horizontal drags */
+  user-select: none;
+  -webkit-user-select: none;
+}
+.screen:active {
+  cursor: grabbing;
+}
+.screen__video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none; /* drags land on the plane, never on the media */
+}
+
+/*
+ * The reel before Contact: the loop edge to edge in its own ratio (the cut follows the screen's orientation), so nothing is
+ * cropped. Its ground is the page's, so a letterbox under the height cap is invisible. The label row sits on the page ground.
+ */
+.reel-band {
+  width: 100%;
+}
+.reel-band__video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: 80svh;
+  object-fit: contain;
+  background: var(--c-base);
+}
+@media (orientation: portrait) {
+  .reel-band__video {
+    aspect-ratio: 9 / 16;
+  }
+}
+.reel-band__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--s-5);
+  padding: var(--s-3) var(--gutter);
+}
+.reel-band .reel-band__watch {
+  min-height: 44px;
+  gap: var(--s-3);
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+}
+
+/* The intro's door to the reel: the Open project door, set larger, with the running time after its rule. */
+.open.open--reel {
+  gap: var(--s-4);
+  min-height: 56px;
+  font-size: var(--t-lead);
+  letter-spacing: -0.015em;
+}
+.open--reel .open__rule {
+  width: 4rem;
+}
+.open__time {
+  font: 400 var(--t-mono) / 1 var(--f-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.08em;
+  color: var(--c-ink-dim);
+}
+
+/*
+ * The reel dialog: the page ground, over every piece of chrome (it is portalled to <body>, and the page behind is inert). A close
+ * row on top, so the text button never sits on the video; the video takes the rest, as large as fits.
+ */
+.reel {
+  position: fixed;
+  inset: 0;
+  z-index: 80; /* above the nav (50), rail (60), clock (40) and the project panel (70) */
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  justify-items: center;
+  background: var(--c-base);
+  color: var(--c-ink);
+}
+.reel:focus {
+  outline: none; /* the dialog takes focus only so it is announced */
+}
+.reel__video {
+  align-self: center;
+  max-width: 100%;
+  max-height: 100%;
+  background: var(--c-base);
+}
+.reel__close {
+  justify-self: end;
+  min-width: 44px;
+  min-height: 44px;
+  margin: var(--s-2) calc(var(--gutter) - var(--s-2)) 0 0;
+  padding: 0 var(--s-2);
+  border: 0;
+  background: none;
+  color: var(--c-ink);
+  font: 500 var(--t-small) / 1 var(--f-display);
+  cursor: pointer;
+}

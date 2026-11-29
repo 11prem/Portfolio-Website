@@ -1,0 +1,8 @@
+# Prem B
+
+> I build multi-agent systems, local speech AI and the products around them.
+
+## Profile
+
+- [Full profile in Markdown](/content.md): roles, projects, publication, education, skills
+- [Resume (PDF)](/resume/Prem_B_Resume.pdf)

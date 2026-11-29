@@ -1,0 +1,183 @@
+.panel {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+}
+
+/* A flat dim of the page ground: no blur, no gradient. */
+.panel__scrim {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in oklch, var(--c-base) 78%, transparent);
+}
+
+/* Phone: a bottom sheet. */
+.panel__sheet {
+  position: absolute;
+  inset: auto 0 0;
+  max-height: 88svh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 var(--gutter) var(--s-9);
+  background: var(--c-base-2);
+  color: var(--c-ink);
+}
+.panel__sheet:focus {
+  outline: none; /* the sheet takes focus only so the dialog is announced */
+}
+
+@media (min-width: 768px) {
+  .panel__sheet {
+    inset: 0 0 0 auto;
+    width: min(46rem, 62vw);
+    max-height: none;
+    padding: 0 clamp(var(--s-6), 4vw, var(--s-9)) var(--s-10);
+  }
+}
+
+.panel__bar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-4);
+  margin-bottom: var(--s-7);
+  padding-top: var(--s-2);
+  background: var(--c-base-2);
+}
+
+.panel__kicker,
+.panel__label,
+.panel__stack,
+.panel__n {
+  font-family: var(--f-mono);
+  font-size: var(--t-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.panel__kicker {
+  margin: 0;
+  color: var(--c-accent); /* the panel's one accent touch */
+}
+
+.panel__close {
+  min-height: 44px;
+  margin-inline-end: calc(var(--s-2) * -1);
+  padding: 0 var(--s-2);
+  border: 0;
+  background: none;
+  color: var(--c-ink-dim);
+  font: 500 var(--t-small) / 1 var(--f-display);
+  cursor: pointer;
+  transition: color var(--dur-short) var(--ease-out);
+}
+@media (hover: hover) {
+  .panel__close:hover {
+    color: var(--c-ink);
+  }
+}
+
+.panel__title {
+  margin: 0;
+  max-width: 14ch;
+  font-size: clamp(2.5rem, 4.4vw + 0.5rem, 4.75rem);
+  font-weight: 600;
+  line-height: 0.95;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+
+.panel__summary {
+  max-width: 34ch;
+  margin: var(--s-6) 0 var(--s-8);
+  font-size: var(--t-lead);
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+}
+
+.panel__media {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-bottom: var(--s-6);
+  background: var(--c-base);
+}
+
+/* A phone recording is portrait: bounded by height, centred, never the full panel width. */
+.panel__video {
+  width: auto;
+  max-width: 100%;
+  max-height: min(70svh, 40rem);
+  margin-inline: auto;
+}
+
+.panel__media[hidden] {
+  display: none; /* a missing screenshot leaves no gap */
+}
+
+.panel__story {
+  max-width: 62ch;
+  margin: 0 0 var(--s-8);
+  color: var(--c-ink-dim);
+  line-height: 1.65;
+}
+
+.panel__label {
+  margin: 0 0 var(--s-4);
+  font-weight: 400;
+  color: var(--c-ink-dim);
+}
+
+.panel__built {
+  margin: 0 0 var(--s-8);
+  padding: 0;
+  list-style: none;
+}
+.panel__built li {
+  display: grid;
+  grid-template-columns: 2.75rem 1fr;
+  padding-block: var(--s-3);
+  border-top: 1px solid var(--c-rule);
+  line-height: 1.45;
+}
+.panel__n {
+  padding-top: 0.2em;
+  color: var(--c-ink-dim);
+}
+
+.panel__stack {
+  max-width: 60ch;
+  margin: 0 0 var(--s-8);
+  line-height: 1.9;
+  color: var(--c-ink);
+}
+
+.panel__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2) var(--s-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.panel__links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--c-ink);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3em;
+  text-decoration-color: var(--c-rule);
+  transition: text-decoration-color var(--dur-short) var(--ease-out);
+}
+@media (hover: hover) {
+  .panel__links a:hover {
+    text-decoration-color: currentColor;
+  }
+}
