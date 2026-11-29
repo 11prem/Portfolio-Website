@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { findOverflow } from './helpers/overflow'
+import { loaded } from './helpers/ready'
 
 // 359/360 straddle the "hide Work" breakpoint, 1023/1024 the rail's list/bar switch.
 const WIDTHS = [320, 359, 360, 375, 1023, 1024, 1440]
@@ -8,7 +9,7 @@ for (const width of WIDTHS) {
   test(`chrome layout at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 })
     await page.goto('/')
-    await expect(page.getByRole('progressbar', { name: 'Loading' })).toHaveCount(0) // loader has exited
+    await loaded(page)
 
     // Nav: one line, every target at least 44px tall. Role queries skip display:none, so only visible links count.
     const header = page.getByRole('banner')

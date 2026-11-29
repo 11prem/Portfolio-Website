@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { findOverflow } from './helpers/overflow'
+import { loaded } from './helpers/ready'
 
 const ORDER = ['intro', 'agents', 'meetassist', 'search', 'uomi', 'migration', 'earlier', 'about', 'contact']
 
@@ -11,6 +12,7 @@ test('chapter sections are in film order', async ({ page }) => {
 
 test('deep link opens panel', async ({ page }) => {
   await page.goto('/#project=meetassist')
+  await loaded(page) // Escape and the exit slide need a free main thread; the field's shapes are still building until the loader leaves
   const dialog = page.getByRole('dialog')
   await expect(dialog).toBeVisible()
   await expect(dialog.getByRole('heading', { name: 'MeetAssist' })).toBeVisible()
@@ -23,7 +25,7 @@ for (const [width, height] of [[375, 812], [1440, 900]]) {
   test(`panel opens from a chapter and nothing overflows at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height })
     await page.goto('/')
-    await expect(page.getByRole('progressbar', { name: 'Loading' })).toHaveCount(0)
+    await loaded(page)
     const trigger = page.locator('#uomi').getByRole('button', { name: /open project/i })
     await trigger.scrollIntoViewIfNeeded()
     await trigger.click()
@@ -39,7 +41,7 @@ for (const [width, height] of [[375, 812], [1440, 900]]) {
 test('a rail jump moves focus to the chapter without a visible ring', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/')
-  await expect(page.getByRole('progressbar', { name: 'Loading' })).toHaveCount(0)
+  await loaded(page)
   await page.getByRole('navigation', { name: 'Chapters' }).getByRole('link', { name: 'About' }).click()
   await expect(page.locator('#about')).toBeFocused({ timeout: 5000 })
   const outline = await page.locator('#about').evaluate((el) => getComputedStyle(el).outlineStyle)
@@ -50,7 +52,7 @@ for (const [width, height] of [[375, 812], [1440, 900]]) {
   test(`search lists MeetAssist for "offline speech recognition", opens it, and nothing overflows at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height })
     await page.goto('/')
-    await expect(page.getByRole('progressbar', { name: 'Loading' })).toHaveCount(0)
+    await loaded(page)
     const input = page.getByLabel('Search the passages')
     await input.scrollIntoViewIfNeeded()
     await input.fill('offline speech recognition')
@@ -74,7 +76,7 @@ for (const [width, height] of [[375, 812], [1440, 900]]) {
       navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('no microphone', 'NotFoundError'))
     })
     await page.goto('/')
-    await expect(page.getByRole('progressbar', { name: 'Loading' })).toHaveCount(0)
+    await loaded(page)
     const go = page.getByRole('button', { name: 'Try it: nothing leaves your browser' })
     await go.scrollIntoViewIfNeeded()
     await go.click()

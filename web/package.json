@@ -7,6 +7,7 @@
     "dev": "vite",
     "prebuild": "tsx scripts/build-mirror.mjs",
     "build": "tsc && vite build",
+    "budget": "node scripts/check-budget.mjs",
     "preview": "vite preview",
     "test": "vitest run",
     "e2e": "playwright test",
@@ -28,6 +29,7 @@
     "three": "0.187.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@playwright/test": "1.65.1",
     "@testing-library/dom": "10.4.2",
     "@testing-library/jest-dom": "8.0.0",

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
+import { loaded } from './helpers/ready'
 
-const loaded = (page: Page) => expect(page.getByRole('progressbar', { name: 'Loading' })).toHaveCount(0)
 const still = (page: Page, chapter: string) => page.locator(`.static__img[data-chapter="${chapter}"]`)
 
 test('reduced motion: no canvas, no field chunk, stills follow the chapter, nothing animates over 150 ms', async ({ page }) => {
@@ -11,6 +11,7 @@ test('reduced motion: no canvas, no field chunk, stills follow the chapter, noth
   await loaded(page)
 
   await expect(page.locator('canvas')).toHaveCount(0)
+  await expect(page.locator('head link[rel="preload"][as="image"][href="/stills/intro.webp"]')).toHaveCount(1)
   expect(scripts.filter((u) => /FieldStage|FieldCanvas/.test(u))).toEqual([])
 
   await expect(still(page, 'intro')).toHaveCSS('opacity', '1')
@@ -20,15 +21,20 @@ test('reduced motion: no canvas, no field chunk, stills follow the chapter, noth
 
   const long = await page.evaluate(() => {
     const secs = (v: string) => v.split(',').map((s) => (s.trim().endsWith('ms') ? parseFloat(s) / 1000 : parseFloat(s)))
+    // Duration and delay lists cycle against each other, so the i-th transition or animation lasts dur[i] + delay[i].
+    const longest = (duration: string, delay: string) => {
+      const [d, l] = [secs(duration), secs(delay)]
+      return Math.max(...Array.from({ length: Math.max(d.length, l.length) }, (_, i) => d[i % d.length] + l[i % l.length]))
+    }
     const bad: string[] = []
     for (const el of document.querySelectorAll('*')) {
       const cs = getComputedStyle(el)
-      const d = Math.max(...secs(cs.transitionDuration), ...secs(cs.animationDuration))
-      if (d > 0.15) bad.push(`${el.localName}.${el.getAttribute('class')} ${d}s`)
+      const t = Math.max(longest(cs.transitionDuration, cs.transitionDelay), longest(cs.animationDuration, cs.animationDelay))
+      if (t > 0.15) bad.push(`${el.localName}.${el.getAttribute('class')} ${t}s`)
     }
     for (const a of document.getAnimations()) {
-      const t = a.effect?.getComputedTiming().duration
-      if (typeof t === 'number' && t > 150) bad.push(`animation ${t}ms`)
+      const t = a.effect?.getComputedTiming()
+      if (t && typeof t.duration === 'number' && Number(t.delay) + t.duration > 150) bad.push(`animation ${t.delay}ms + ${t.duration}ms`)
     }
     return bad
   })
