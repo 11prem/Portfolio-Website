@@ -5,33 +5,16 @@ import { graphShape, type GraphNode } from './shapes/graph'
 import { gridShape } from './shapes/grid'
 import { horizonShape } from './shapes/horizon'
 import { latticeShape } from './shapes/lattice'
+import { layoutFor, NAV_PX, SCREEN_ASPECT, SCREEN_RADIUS, uomiScreen, wideFor, type Layout, type ScreenBox, type View } from './layout'
 import { screenShape } from './shapes/screen'
 import { BOX, gauss, PITCH, rng, withSpread, type Shape } from './shapes/util'
 import { waveformShape, type WaveLayout } from './shapes/waveform'
 import { wordmarkShape, type Sampler } from './shapes/wordmark'
 
+export { layoutFor, type Layout, type View }
+
 /** Task 7's corpus.json: one embedded position per search passage. */
 export type Corpus = { id: string; pos: [number, number, number] }[]
-export type View = { width: number; height: number }
-/** halfH: half the visible height in world units, the vertical room a portrait layout may use. */
-export type Layout = { portrait: boolean; layoutWidth: number; spread: number; halfH: number }
-
-const DOT_PX = 2.7 // target dot pitch in CSS px on small screens; finer than this aliases into moiré
-
-/**
- * Layout from the viewport, never from the point count. Portrait screens get a 9-unit-wide layout (FieldPoints fits
- * that width instead of 16, so shapes are ~1.8x larger); the spread keeps the dot pitch near DOT_PX on small screens
- * and is 1 on desktop, so a degraded 60k desktop keeps its desktop detail.
- */
-export function layoutFor({ width, height }: View): Layout {
-  const portrait = height > width
-  const layoutWidth = portrait ? 9 : 16
-  const pxPerUnit = Math.min((0.9 * width) / layoutWidth, height / 10) // mirrors FieldPoints' fit (10 units tall)
-  const spread = Math.min(2.8, Math.max(1, DOT_PX / (PITCH * pxPerUnit)))
-  return { portrait, layoutWidth, spread, halfH: height / 2 / pxPerUnit }
-}
-
-const NAV_PX = 64
 
 /**
  * Portrait frames are posters: the chapter text sits in the lower half of the screen, so the shape is lifted to
@@ -129,7 +112,10 @@ function seededAnchors(content: Content): [number, number, number][] {
   })
 }
 
-type Opts = { view?: View; sampler?: Sampler }
+/** `screen`: where the UOMi screen goes; the page's DOM is placed from the same box (layout.ts). */
+type Opts = { view?: View; sampler?: Sampler; screen?: ScreenBox }
+
+const SCREEN_LOCAL_H = 8 // the screen is built this tall, inside the BOX, then scaled to its real size
 
 /**
  * One field shape per chapter, each n points (n*3 floats). Layout and dot pitch follow the viewport (see layoutFor).
@@ -139,19 +125,19 @@ export function buildChapterShapes(
   n: number,
   content: Content,
   corpus?: Corpus,
-  { view = { width: 1440, height: 900 }, sampler }: Opts = {},
+  { view = { width: 1440, height: 900 }, sampler, screen = uomiScreen(view, { wide: wideFor(view) }) }: Opts = {},
 ): Record<ChapterId, Shape> {
   const layout = layoutFor(view)
   const { portrait, layoutWidth, spread } = layout
   const halfW = layoutWidth / 2
   const halfH = portrait ? layout.halfH : BOX[1]
-  const build = (p: Place, make: () => Shape) => place(withSpread(spread / (p.k ?? 1), make), p, halfW, halfH)
+  const build = (p: Place, make: () => Shape, limY = halfH) => place(withSpread(spread / (p.k ?? 1), make), p, halfW, limY)
   const pick = <T,>(wide: T, tall: T) => (portrait ? tall : wide)
   const up = portrait ? liftFor(view, layout) : 0
 
   const { name, title } = content.person
   const anchors = corpus?.length ? corpus.map((c) => c.pos) : seededAnchors(content)
-  const screenH = pick(8.2, 6.8)
+  const screenW = SCREEN_LOCAL_H * SCREEN_ASPECT
 
   return {
     intro: build(pick({ k: 0.92, dx: -0.55, dy: 0.7 }, { k: 0.58, dy: up }), () =>
@@ -160,7 +146,11 @@ export function buildChapterShapes(
     agents: build({ dy: up }, () => graphShape(n, pick(NODES_WIDE, NODES_TALL), EDGES)),
     meetassist: build(pick(WAVE_WIDE, waveTall(up)), () => waveformShape(n, speech())),
     search: build(pick({ k: 0.5, dx: 3.2 }, { k: 0.62, dy: up }), () => cloudShape(n, anchors)),
-    uomi: build(pick({ dx: -4.2 }, { dy: up }), () => screenShape(n, (screenH * 9) / 19.5, screenH, 0.42)),
+    uomi: build(
+      { k: screen.h / SCREEN_LOCAL_H, dx: screen.x, dy: screen.y },
+      () => screenShape(n, screenW, SCREEN_LOCAL_H, SCREEN_RADIUS * screenW),
+      layout.halfH, // a wide window of short aspect has more room than the BOX
+    ),
     migration: build(pick({ k: 0.5, dx: 2.6 }, { k: 0.55, dy: up }), () => latticeShape(n, 6, 7)),
     earlier: build(pick({}, { k: 0.56 }), () => gridShape(n, pick(1.2, 1.2 / 0.56))),
     about: build(pick({}, { k: 0.56 }), () => gridShape(n, pick(2, 2 / 0.56))),

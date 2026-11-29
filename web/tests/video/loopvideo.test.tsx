@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { content } from '../../src/content'
 import type { VideoAsset } from '../../src/content.types'
 import LoopVideo from '../../src/video/LoopVideo'
 import ReelModal from '../../src/video/ReelModal'
@@ -179,7 +180,13 @@ describe('ReelModal', () => {
   })
 
   it('renders nothing without a reel', () => {
-    render(<ReelModal open onClose={() => {}} reel={undefined} />)
-    expect(screen.queryByRole('dialog')).toBeNull()
+    const shipped = content.reel // an undefined prop falls back to the shipped reel, so the shipped one is taken out for this test
+    delete content.reel
+    try {
+      render(<ReelModal open onClose={() => {}} reel={undefined} />)
+      expect(screen.queryByRole('dialog')).toBeNull()
+    } finally {
+      if (shipped) content.reel = shipped
+    }
   })
 })

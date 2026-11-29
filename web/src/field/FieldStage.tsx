@@ -3,10 +3,12 @@ import { content } from '../content'
 import corpus from '../search/corpus.json'
 import type { Corpus } from '../search/search'
 import { useHits } from '../state/hits'
-import { buildChapterShapes, layoutFor, waveLayout } from './chapterShapes'
+import { buildChapterShapes, waveLayout } from './chapterShapes'
 import type { ChapterId } from '../state/progress'
 import { chooseCount, COUNT_DESKTOP } from './degrade'
 import FieldCanvas from './FieldCanvas'
+import { layoutFor, screenNow, viewSize } from './layout'
+import { useLayoutKey } from './useLayoutKey'
 import type { Shapes } from './FieldPoints'
 import { palette, type RGB } from './palette'
 import type { WaveLayout } from './shapes/waveform'
@@ -25,14 +27,15 @@ type Built = { shapes: Shapes; layoutWidth: number; wave: WaveLayout }
 
 /**
  * The lazily loaded WebGL half of the film: builds every chapter shape for the current viewport, then mounts the
- * canvas. Rebuilds when the field degrades to fewer points or the screen turns between portrait and landscape.
+ * canvas. Rebuilds when the field degrades to fewer points, the screen turns between portrait and landscape, or it crosses
+ * the wide-card breakpoint.
  * shortcut: the layout is chosen at build time; resizing within one orientation keeps the original dot pitch.
  */
 export default function FieldStage({ onReady, onLost, still }: Props) {
   const [count, setCount] = useState(() =>
     still ? COUNT_DESKTOP : chooseCount({ width: window.innerWidth, cores: navigator.hardwareConcurrency || 8 }),
   )
-  const [portrait, setPortrait] = useState(() => matchMedia('(orientation: portrait)').matches)
+  const layoutKey = useLayoutKey()
   const [built, setBuilt] = useState<Built | null>(null)
   const ready = useEffectEvent(onReady)
   const lost = useEffectEvent(onLost)
@@ -47,24 +50,18 @@ export default function FieldStage({ onReady, onLost, still }: Props) {
   )
 
   useEffect(() => {
-    const mq = matchMedia('(orientation: portrait)')
-    const on = () => setPortrait(mq.matches)
-    mq.addEventListener('change', on)
-    return () => mq.removeEventListener('change', on)
-  }, [])
-
-  useEffect(() => {
     let live = true
     // The wordmark is rasterised in the display face, so it must be loaded first (bounded, like the loader).
-    const font = document.fonts?.load('800 100px "Host Grotesk Variable"').catch(() => {})
+    // Then every font in use has settled, so the chapter text is laid out as it will stay (the UOMi screen is placed against it).
+    const font = document.fonts?.load('800 100px "Host Grotesk Variable"').then(() => document.fonts.ready).catch(() => {})
     const timeout = new Promise((resolve) => setTimeout(resolve, FONT_TIMEOUT_MS))
     void Promise.race([font, timeout]).then(() => {
       if (!live) return
-      const view = { width: window.innerWidth, height: window.innerHeight }
+      const view = viewSize()
       try {
         const { items } = corpus as unknown as Corpus // empty until `npm run corpus`: the anchors are then seeded from the passage ids
         setBuilt({
-          shapes: buildChapterShapes(count, content, items, { view }),
+          shapes: buildChapterShapes(count, content, items, { view, screen: screenNow() }),
           layoutWidth: layoutFor(view).layoutWidth,
           wave: waveLayout(view),
         })
@@ -75,7 +72,7 @@ export default function FieldStage({ onReady, onLost, still }: Props) {
     return () => {
       live = false
     }
-  }, [count, portrait])
+  }, [count, layoutKey])
 
   useEffect(() => {
     if (built) ready()

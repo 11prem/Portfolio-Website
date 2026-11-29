@@ -608,7 +608,7 @@ dd {
 
 /* ---------- screen recording (UOMi) ---------- */
 
-/* In the flow of a card that is not pinned (short or landscape screens): above the text, a phone-width plane. */
+/* In the flow of a card that is not pinned (short screens): above the text, a phone-width plane. */
 .screen-slot {
   grid-column: 1 / -1;
   width: min(100%, 12rem);
@@ -620,30 +620,34 @@ dd {
 }
 
 /*
- * Pinned cards: the plane takes the place of the field's screen shape (chapterShapes: a 9:19.5 screen of 8.2 units
- * wide-layout / 6.8 portrait, -4.2 units off centre on desktop). 1 world unit = ppu px, as in layoutFor.
+ * Pinned cards, wide and poster alike (the card is pinned from 600px tall, or 560px on phones): the plane sits exactly on the
+ * field's dotted screen. useScreenBox sets its box in the field's own world units, the ones the dotted plane is built from:
+ * --sw wide, --sx / --sy the centre's offset right of / above the viewport's centre, --lw the layout width (9 portrait, 16
+ * landscape). 1 unit is --ppu px, the scale FieldPoints draws at: the layout width fills 90% of the canvas width, 10 units its
+ * height. The card is as wide as the canvas, so % here is the canvas's width (a margin's % is the width too, which is how the
+ * vertical offset gets the same scale).
  */
-@media (min-width: 1024px) and (min-height: 600px) {
-  .screen-slot {
-    --ppu: min(5.625%, 10svh); /* min(0.9 * width / 16, height / 10); % is the card's width, as the canvas's is the page's */
-    position: absolute;
-    grid-column: auto; /* a grid area would become the containing block, without the card's padding */
-    top: 50svh;
-    left: calc(50% - 4.2 * var(--ppu));
-    width: calc(8.2 * var(--ppu) * 9 / 19.5);
-    margin: 0;
-    translate: -50% -50%;
+@media (max-width: 1023px) and (min-height: 560px) {
+  /* The poster stacks the screen above the text; a tighter text block leaves the screen more of the height. */
+  .card--screen {
+    padding-bottom: var(--s-4);
+  }
+  .card--screen .card__body {
+    gap: var(--s-3);
+  }
+  .card--screen .meta {
+    line-height: 1.6;
   }
 }
-@media (max-width: 1023px) and (min-height: 560px) {
+@media (min-height: 600px), (max-width: 1023px) and (min-height: 560px) {
   .screen-slot {
-    --ppu: min(10%, 10svh); /* min(0.9 * width / 9, height / 10) */
+    --ppu: min(calc(90% / var(--lw)), 10dvh);
     position: absolute;
-    grid-column: auto;
-    top: calc(25svh + 32px); /* the lifted shape's centre: (height / 4 - nav / 2) above the middle */
-    left: 50%;
-    width: calc(6.8 * var(--ppu) * 9 / 19.5);
-    margin: 0;
+    grid-column: auto; /* a grid area would become the containing block, without the card's padding */
+    top: 50dvh;
+    left: calc(50% + var(--sx) * var(--ppu));
+    width: calc(var(--sw) * var(--ppu));
+    margin: calc(var(--sy) * var(--ppu) * -1) 0 0;
     translate: -50% -50%;
   }
 }

@@ -9,20 +9,23 @@ import { mockReducedMotion } from '../chrome/motion'
 
 const asset: VideoAsset = { webm: '/video/x.webm', mp4: '/video/x.mp4', poster: '/video/x.jpg', label: 'Showreel' }
 
+const shipped = content.reel // the real reel is set in content.ts; each test starts from the state it asks for and the file leaves it as found
+
 beforeEach(() => {
   history.replaceState(null, '', '/')
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
   vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)
 })
 afterEach(() => {
-  delete content.reel
+  if (shipped) content.reel = shipped
+  else delete content.reel
   document.documentElement.style.overflow = ''
   vi.restoreAllMocks()
 })
 
 describe('reel (gated on content.reel)', () => {
   it('renders nothing reel-related while content.reel is unset', () => {
-    expect(content.reel).toBeUndefined()
+    delete content.reel
     const { container } = render(
       <>
         <PlayReel />

@@ -1,11 +1,15 @@
 /* Video: every surface is flat, masked and token-coloured. No frame, shadow, glow or fill. */
 
-/* The screen plane: the rounded mask is its only shape; the recording is 9:19.5. */
+/*
+ * The screen plane: the rounded mask is its only shape. Its slot (--ar, --sr: useScreenBox) gives it the recording's own
+ * ratio and the field's corner radius, so contain crops nothing; the fallbacks are for a plane outside a slot.
+ */
 .screen {
   display: block;
   width: 100%;
-  aspect-ratio: 9 / 19.5;
-  border-radius: var(--s-5);
+  aspect-ratio: var(--ar, 780 / 1688);
+  border-radius: var(--sr, var(--s-5));
+  object-fit: contain; /* the poster img; the video carries its own below */
   overflow: clip;
   background: var(--c-base-2);
   cursor: grab;
@@ -20,7 +24,7 @@
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   pointer-events: none; /* drags land on the plane, never on the media */
 }
 
